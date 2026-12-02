@@ -87,6 +87,12 @@ Leo dio el permiso de Accesibilidad. Con djay Pro 6 y sus dos canciones:
 - Aviso de fin de pista: "Disco 1, quedan 30 segundos", una sola vez, al cruzar los 30 segundos. El tiempo restante de la app coincidió con el de djay.
 - 30 pruebas automatizadas, todas correctas.
 
+## Voz sucia (2 de diciembre de 2026)
+
+Leo notó la voz de los avisos sucia, algo distorsionada, con cualquier voz y cualquier salida. Causa: cada trozo de voz del sintetizador (22 050 Hz) pasaba por un conversor de frecuencia nuevo hasta los 48 kHz del motor. El conversor guarda unas muestras de cada trozo para el siguiente, y con uno nuevo por trozo esas muestras se perdían. Medido con una frase real: se perdían 22 543 de 356 051 muestras (casi medio segundo) y había 77 saltos bruscos, que se oyen como chasquidos.
+
+Corrección: `ConversorVoz` usa un solo conversor por anuncio, dentro de la cola de audio, y al final lo vacía para no cortar la última sílaba. Con la misma frase: ninguna muestra perdida y ningún salto brusco. Prueba nueva `testConversorVozSinCortes`; 31 pruebas correctas. Thread, Address y Undefined Behavior Sanitizer con el simulador hablando por los audífonos: sin informes, y la app se cerró bien. Leo lo escuchó y confirmó que la voz ya se oye limpia.
+
 ## Pendiente de comprobar
 
 - Que los títulos con acentos de djay real se lean bien (las dos canciones cargadas no tenían acentos).

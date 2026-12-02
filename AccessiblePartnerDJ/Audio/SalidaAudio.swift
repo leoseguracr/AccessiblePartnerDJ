@@ -58,6 +58,8 @@ final class SalidaAudio: @unchecked Sendable {
     private var montado = false
     private var ultimoReinicio = Date.distantPast
     private var reintentosSeguidos = 0
+    private let conversorVoz: ConversorVoz
+    private var generacionConversor = 0
     private let registro = Logger(subsystem: "com.leocomunicaciones.AccessiblePartnerDJ", category: "audio")
 
     private let generacion = OSAllocatedUnfairLock(initialState: 0)
@@ -69,6 +71,7 @@ final class SalidaAudio: @unchecked Sendable {
         formato = AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1)
             ?? AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 48_000, channels: 1, interleaved: false)
             ?? AVAudioFormat()
+        conversorVoz = ConversorVoz(destino: formato)
     }
 
     // MARK: - Configuración
@@ -103,13 +106,23 @@ final class SalidaAudio: @unchecked Sendable {
     private func generacionActual() -> Int { generacion.withLock { $0 } }
 
     /// Agrega un trozo de voz (o un tono) al anuncio en curso.
+    ///
+    /// La conversión al formato del motor se hace en la cola, con un solo conversor por anuncio:
+    /// el conversor de frecuencia guarda unas muestras de cada trozo para el siguiente, y con un
+    /// conversor nuevo por trozo esas muestras se perdían y la voz sonaba sucia, con chasquidos.
     func encolarVoz(_ bufer: AVAudioPCMBuffer, generacion g: Int, volumen: Float) {
-        guard g == generacionActual(), let convertido = convertir(bufer) else { return }
-        let caja = Bufer(pcm: convertido)
+        guard g == generacionActual(), bufer.frameLength > 0,
+              let copia = Self.copiar(bufer) else { return }
+        let caja = Bufer(pcm: copia)
         cola.async { [self] in
-            guard g == generacionActual(), asegurarMotor() else { return }
+            guard g == generacionActual() else { return }
+            if generacionConversor != g {
+                conversorVoz.reiniciar()
+                generacionConversor = g
+            }
+            guard let convertido = conversorVoz.convertir(caja.pcm), asegurarMotor() else { return }
             voz.volume = volumen
-            voz.scheduleBuffer(caja.pcm, completionHandler: nil)
+            voz.scheduleBuffer(convertido, completionHandler: nil)
             if !voz.isPlaying { voz.play() }
         }
     }
@@ -127,6 +140,11 @@ final class SalidaAudio: @unchecked Sendable {
                 Task { @MainActor in alTerminar() }
                 return
             }
+            // Lo último que quedó dentro del conversor, para que el final de la frase no se corte.
+            if generacionConversor == g, let cola = conversorVoz.vaciar() {
+                voz.scheduleBuffer(cola, completionHandler: nil)
+            }
+            generacionConversor = 0
             silencio.frameLength = 480
             voz.scheduleBuffer(silencio, completionCallbackType: .dataPlayedBack) { _ in
                 Task { @MainActor in alTerminar() }
@@ -265,25 +283,20 @@ final class SalidaAudio: @unchecked Sendable {
 
     // MARK: - Búferes
 
-    private func convertir(_ b: AVAudioPCMBuffer) -> AVAudioPCMBuffer? {
-        if b.format == formato { return b }
-        guard b.frameLength > 0, let conversor = AVAudioConverter(from: b.format, to: formato) else { return nil }
-        let proporcion = formato.sampleRate / b.format.sampleRate
-        let capacidad = AVAudioFrameCount(Double(b.frameLength) * proporcion + 1_024)
-        guard let salida = AVAudioPCMBuffer(pcmFormat: formato, frameCapacity: capacidad) else { return nil }
-        var entregado = false
-        var error: NSError?
-        let resultado = conversor.convert(to: salida, error: &error) { _, estado in
-            if entregado {
-                estado.pointee = .noDataNow
-                return nil
-            }
-            entregado = true
-            estado.pointee = .haveData
-            return b
+    /// Copia un búfer del sintetizador para pasarlo a la cola sin depender de que no lo reutilice.
+    private static func copiar(_ b: AVAudioPCMBuffer) -> AVAudioPCMBuffer? {
+        guard let c = AVAudioPCMBuffer(pcmFormat: b.format, frameCapacity: b.frameLength) else { return nil }
+        c.frameLength = b.frameLength
+        let origen = b.audioBufferList
+        let destino = c.mutableAudioBufferList
+        let n = min(Int(origen.pointee.mNumberBuffers), Int(destino.pointee.mNumberBuffers))
+        let listaOrigen = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: origen))
+        let listaDestino = UnsafeMutableAudioBufferListPointer(destino)
+        for i in 0..<n {
+            guard let o = listaOrigen[i].mData, let d = listaDestino[i].mData else { return nil }
+            memcpy(d, o, Int(min(listaOrigen[i].mDataByteSize, listaDestino[i].mDataByteSize)))
         }
-        guard error == nil, resultado != .error, salida.frameLength > 0 else { return nil }
-        return salida
+        return c
     }
 
     static func crearTono(_ tipo: TipoTono, formato: AVAudioFormat) -> AVAudioPCMBuffer? {

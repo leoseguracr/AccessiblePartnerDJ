@@ -464,4 +464,40 @@ final class PruebasBasicas: XCTestCase {
         var sinPitch = Formato.OpcionesTempo(); sinPitch.incluirPitch = false
         XCTAssertEqual(Formato.avisoTempoJuntos([a, b], opciones: sinPitch), "Disco 1 y Disco 2, 140,6 BPM")
     }
+
+    /// La voz llega en trozos a 22 050 Hz. Convertida con un solo conversor por anuncio no se
+    /// pierden muestras ni hay saltos bruscos entre trozos (antes se oía sucia, con chasquidos).
+    func testConversorVozSinCortes() throws {
+        let origen = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 22_050, channels: 1))
+        let destino = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1))
+        let conversor = ConversorVoz(destino: destino)
+        var salida: [Float] = []
+        var fase = 0.0
+        let trozos = 200, porTrozo = 256
+        for _ in 0..<trozos {
+            let b = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: origen, frameCapacity: AVAudioFrameCount(porTrozo)))
+            b.frameLength = AVAudioFrameCount(porTrozo)
+            let canal = try XCTUnwrap(b.floatChannelData?[0])
+            for i in 0..<porTrozo {
+                canal[i] = Float(sin(fase) * 0.6)
+                fase += 2 * .pi * 440 / 22_050
+            }
+            let c = try XCTUnwrap(conversor.convertir(b))
+            let d = try XCTUnwrap(c.floatChannelData?[0])
+            salida += Array(UnsafeBufferPointer(start: d, count: Int(c.frameLength)))
+        }
+        let unidos = salida.count
+        let cola = try XCTUnwrap(conversor.vaciar())
+        let dc = try XCTUnwrap(cola.floatChannelData?[0])
+        salida += Array(UnsafeBufferPointer(start: dc, count: Int(cola.frameLength)))
+
+        let esperadas = Double(trozos * porTrozo) * 48_000 / 22_050
+        XCTAssertEqual(Double(salida.count), esperadas, accuracy: 4, "No se pierden muestras entre trozos")
+        // Una onda de 440 Hz a 48 kHz cambia como mucho unas 0,035 por muestra. Se miran las
+        // uniones entre trozos; el final de la prueba corta la onda de golpe a propósito.
+        var maximo: Float = 0
+        for i in 1..<unidos { maximo = max(maximo, abs(salida[i] - salida[i - 1])) }
+        XCTAssertLessThan(maximo, 0.06, "Sin saltos bruscos en las uniones")
+        XCTAssertNil(conversor.vaciar(), "Después de vaciar no queda nada")
+    }
 }
