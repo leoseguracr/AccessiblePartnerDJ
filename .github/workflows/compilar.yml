@@ -1,0 +1,74 @@
+# Compila y prueba Accessible Partner DJ en un ejecutor macOS con Xcode 27.
+# Las sesiones en la nube no tienen Xcode: este flujo comprueba cada cambio.
+#
+# A veces GitHub asigna una Mac Arm que nunca arranca y cancela el trabajo a los
+# 15 minutos ("The job was not acquired by Runner of type hosted"). Es un fallo
+# intermitente de GitHub, no del código. Por eso, si un intento no llegó a arrancar,
+# se repite solo, hasta cinco veces (los intentos que no arrancan no se cobran).
+# Si la máquina arrancó y algo falla (compilación, advertencias o pruebas), no se
+# repite: el fallo es real.
+name: Compilar
+
+on:
+  push:
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+  workflow_dispatch:
+
+concurrency:
+  group: compilar-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  intento-1:
+    uses: ./.github/workflows/pasos-compilar.yml
+    with:
+      intento: 1
+
+  # Solo si ningún intento anterior pasó ni llegó a arrancar.
+  intento-2:
+    needs: [intento-1]
+    if: ${{ !cancelled() && !contains(needs.*.result, 'success') && !contains(needs.*.outputs.arranco, 'si') }}
+    uses: ./.github/workflows/pasos-compilar.yml
+    with:
+      intento: 2
+
+  intento-3:
+    needs: [intento-1, intento-2]
+    if: ${{ !cancelled() && !contains(needs.*.result, 'success') && !contains(needs.*.outputs.arranco, 'si') }}
+    uses: ./.github/workflows/pasos-compilar.yml
+    with:
+      intento: 3
+
+  intento-4:
+    needs: [intento-1, intento-2, intento-3]
+    if: ${{ !cancelled() && !contains(needs.*.result, 'success') && !contains(needs.*.outputs.arranco, 'si') }}
+    uses: ./.github/workflows/pasos-compilar.yml
+    with:
+      intento: 4
+
+  intento-5:
+    needs: [intento-1, intento-2, intento-3, intento-4]
+    if: ${{ !cancelled() && !contains(needs.*.result, 'success') && !contains(needs.*.outputs.arranco, 'si') }}
+    uses: ./.github/workflows/pasos-compilar.yml
+    with:
+      intento: 5
+
+  resultado:
+    name: Compilación comprobada
+    needs: [intento-1, intento-2, intento-3, intento-4, intento-5]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Revisar los intentos
+        env:
+          RESULTADOS: ${{ toJSON(needs) }}
+        run: |
+          echo "$RESULTADOS"
+          if [ "${{ contains(needs.*.result, 'success') }}" = "true" ]; then
+            echo "La compilación y las pruebas pasaron."
+          else
+            echo "Ningún intento pasó. Si ninguno arrancó, GitHub no tuvo Macs disponibles: vuelva a ejecutar el flujo."
+            exit 1
+          fi

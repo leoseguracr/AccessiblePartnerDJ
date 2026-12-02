@@ -1,0 +1,63 @@
+# Accessible Partner DJ: plan por etapas
+
+Sucesora de Finish Song. Es una app de compañía para el DJ: escucha lo que djay Pro 6 envía por OSC y lo convierte en avisos de voz, tonos, reloj MIDI para el hardware y control de luces, todo accesible con VoiceOver.
+
+Decisiones de Leo (2 de diciembre de 2026):
+
+- Nombre: Accessible Partner DJ.
+- Se mantiene el aviso de fin de pista.
+- Soporta cuatro discos.
+- Tendrá todo lo propuesto, por etapas, en orden.
+- Control de luces accesible.
+- Reloj MIDI por USB hacia hardware externo, en especial la caja de ritmos Behringer RD-6-AM y la próxima Allen & Heath Xone:96, con el tempo sincronizado con djay Pro.
+- Deja de ser solo un ícono en la barra de menús: tiene ventana propia, diseño según las guías de Apple e ícono por capas (Icon Composer).
+
+Las etapas se cierran en orden. Ninguna etapa empieza sin cerrar la anterior con su auditoría de estabilidad y su prueba con VoiceOver.
+
+## Etapa 1: la nueva app y la conexión con djay
+
+- App nueva con ventana principal: barra lateral con En vivo, Fin de pista y Tempo; ventana de Ajustes (Comando + coma) con General, Voz y sonido, y Conexión con djay. Ícono opcional en la barra de menús, con un menú estándar.
+- Receptor OSC (UDP, puerto configurable, 10000 por omisión) para los cuatro discos y la mezcladora.
+- Fin de pista con los datos OSC (duración menos posición), con un segundo aviso opcional. Funciona aunque djay muestre el tiempo transcurrido.
+- Respaldo para djay 5: la lectura de la interfaz de Finish Song, solo si la persona la activa.
+- Tempo y pitch por disco: aviso al soltar el pitch, con BPM, porcentaje y diferencia con el otro disco que suena; botón y menú para decir los tempos cuando se pidan.
+- Salida de voz y tonos por un dispositivo elegido (por ejemplo, los audífonos de monitor), con regreso a la salida del sistema si el dispositivo desaparece.
+- Importa los ajustes de Finish Song la primera vez.
+- Arranque al iniciar sesión, opcional.
+
+## Etapa 2: frases y secciones, y atajos globales
+
+- Tono y aviso hablado al cambiar de sección (verso, coro, etc.), con el tipo de la sección siguiente.
+- Beep cada 8 o 16 compases en el primer tiempo, con cuenta regresiva opcional de cuatro tiempos.
+- Atajos de teclado globales configurables: decir tempos, tiempo restante, qué suena.
+- Comprobar con canciones reales que los compases coinciden con las frases.
+
+## Etapa 3: reloj MIDI por USB
+
+- Envío de reloj MIDI (24 pulsos por negra) a los dispositivos elegidos: RD-6-AM y Xone:96.
+- Sigue el tempo del disco maestro (elegible: el que suena, el más fuerte en la mezcla o uno fijo).
+- Alineación de fase con el tiempo 1 del compás, Start, Stop y Continue opcionales.
+- Compensación de latencia ajustable.
+- Comprobar con el hardware real qué acepta cada equipo.
+
+## Etapa 4: ayudas de mezcla
+
+- Al cargar una canción: título, artista, BPM, tonalidad, duración y compatibilidad de tonalidad con el disco que suena.
+- Ayuda para cuadrar a oído: tono que indica si el disco entrante va adelantado o atrasado.
+- Alertas de la mezcladora: saturación, disco que suena con el fader abajo, pista por terminar sin otro disco listo.
+- Efectos, loops y Neural Mix anunciados.
+- Avisos por lado: Disco 1 a la izquierda, Disco 2 a la derecha (opcional).
+
+## Etapa 5: luces
+
+- Reenvío del OSC de djay al programa de luces (djay solo envía a un destino).
+- Escenas que siguen el tempo, el compás, la sección y la energía de la mezcla.
+- Control DMX directo o por un programa de luces, según el equipo de Leo (por confirmar).
+- Todo manejable con VoiceOver, con escenas por nombre y avisos.
+
+## Etapa 6: extras
+
+- Vibración en el Apple Watch o el iPhone en cada frase o primer tiempo.
+- Lista del set con horas, para descripciones de YouTube y reels.
+- Inglés además de español.
+- Distribución firmada con Developer ID y notarizada.

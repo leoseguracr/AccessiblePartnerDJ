@@ -1,0 +1,496 @@
+import AppKit
+import Observation
+import ServiceManagement
+
+/// Secciones de la ventana principal.
+enum Seccion: String, CaseIterable, Identifiable, Hashable {
+    case enVivo, finPista, tempo
+    var id: String { rawValue }
+
+    var titulo: String {
+        switch self {
+        case .enVivo: return "En vivo"
+        case .finPista: return "Fin de pista"
+        case .tempo: return "Tempo"
+        }
+    }
+
+    var simbolo: String {
+        switch self {
+        case .enVivo: return "dot.radiowaves.left.and.right"
+        case .finPista: return "hourglass"
+        case .tempo: return "metronome"
+        }
+    }
+}
+
+/// De dónde salen los datos de djay en este momento.
+enum FuenteDatos: Equatable {
+    case ninguna
+    case osc
+    case interfaz
+}
+
+enum Entorno {
+    /// Verdadero cuando la app corre como anfitriona de las pruebas automatizadas.
+    static let enPruebas = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+}
+
+/// El corazón de la app: recibe los datos de djay, los entrega a los vigilantes y a la interfaz,
+/// y dice los avisos.
+@MainActor
+@Observable
+final class ModeloApp {
+
+    let ajustes: Ajustes
+    let anunciador: Anunciador
+    @ObservationIgnored private let salida: SalidaAudio
+    @ObservationIgnored private var receptor: ReceptorOSC?
+    @ObservationIgnored private var lectorInterfaz: LectorInterfazDjay?
+
+    // MARK: Estado que ve la interfaz (se actualiza unas 4 veces por segundo)
+    var seccion: Seccion = .enVivo
+    private(set) var discosVista: [EstadoDisco] = (1...4).map { EstadoDisco(numero: $0) }
+    private(set) var estadoReceptor: EstadoReceptor = .detenido
+    private(set) var estadoSalida: EstadoSalida = .sinIniciar
+    private(set) var fuente: FuenteDatos = .ninguna
+    private(set) var djayAbierto = false
+    private(set) var mensajesPorSegundo = 0
+    private(set) var permisoAccesibilidad = false
+    private(set) var discosEnTranscurrido: Set<Int> = []
+    private(set) var abrirAlIniciarSesion = false
+    /// Discos que suenan o tienen posición, pero de los que djay no envió los datos de la canción
+    /// y la app no puede leerlos porque le falta el permiso de Accesibilidad.
+    private(set) var discosSinDatos: Set<Int> = []
+
+    // MARK: Estado interno (se actualiza 30 veces por segundo)
+    @ObservationIgnored private var discos: [EstadoDisco] = (1...4).map { EstadoDisco(numero: $0) }
+    @ObservationIgnored private var finPista = VigilanteFinPista()
+    @ObservationIgnored private var tempo = VigilanteTempo()
+    @ObservationIgnored private var detector = DetectorReproduccion()
+    /// Avisos de tempo que esperan un momento, por si otro disco cambia a la vez (la sincronización
+    /// de djay mueve los dos): entonces se dicen juntos en un solo aviso.
+    @ObservationIgnored private var tempoPendiente: [Int: Date] = [:]
+    @ObservationIgnored private let completador = CompletadorDjay()
+    @ObservationIgnored private var completando = false
+    @ObservationIgnored private var ultimoIntentoCompletar = Date.distantPast
+    /// Al conectarse se lee la interfaz una vez aunque nada lo pida: un disco en pausa al
+    /// principio de la canción envía la misma posición (0) que un disco vacío.
+    @ObservationIgnored private var lecturaInicialPendiente = true
+    @ObservationIgnored private var ciclo: Task<Void, Never>?
+    @ObservationIgnored private var ultimoPaquete: Date?
+    @ObservationIgnored private var contadorMensajes = 0
+    @ObservationIgnored private var inicioConteo = Date()
+    @ObservationIgnored private var vueltas = 0
+    @ObservationIgnored private var conexionAnunciada: Bool?
+    @ObservationIgnored private var iniciado = false
+
+    /// Enlace débil para que la salida de audio avise al modelo sin retenerlo.
+    private final class Puente: @unchecked Sendable {
+        @MainActor weak var modelo: ModeloApp?
+    }
+
+    init() {
+        let ajustes = Ajustes()
+        self.ajustes = ajustes
+        let puente = Puente()
+        let salida = SalidaAudio(alCambiarEstado: { estado in puente.modelo?.salidaCambio(estado) })
+        self.salida = salida
+        self.anunciador = Anunciador(salida: salida, ajustes: ajustes)
+        abrirAlIniciarSesion = SMAppService.mainApp.status == .enabled
+        puente.modelo = self
+    }
+
+    // MARK: - Ciclo de vida
+
+    func iniciar() {
+        guard !iniciado else { return }
+        iniciado = true
+        if Entorno.enPruebas {
+            anunciador.habilitado = false
+            return
+        }
+        salida.configurar(uid: ajustes.salidaUID)
+        let receptor = ReceptorOSC { [weak self] estado in self?.receptorCambio(estado) }
+        self.receptor = receptor
+        receptor.iniciar(puerto: UInt16(ajustes.puertoOSC))
+        permisoAccesibilidad = LectorInterfazDjay.tienePermiso()
+        djayAbierto = LectorInterfazDjay.djayAbierto()
+
+        ciclo = Task { [weak self] in
+            while !Task.isCancelled {
+                self?.vuelta()
+                try? await Task.sleep(for: .milliseconds(33))
+            }
+        }
+    }
+
+    /// Detiene todo. Se llama al salir; no debe tardar.
+    func detener() {
+        ciclo?.cancel()
+        ciclo = nil
+        anunciador.habilitado = false
+        anunciador.callar()
+        lectorInterfaz?.detener()
+        lectorInterfaz = nil
+        receptor?.detenerYEsperar()
+        receptor = nil
+        salida.detenerYEsperar()
+    }
+
+    // MARK: - Acciones
+
+    func aplicarPuerto() {
+        receptor?.iniciar(puerto: UInt16(ajustes.puertoOSC))
+    }
+
+    func cambiarSalida() {
+        salida.configurar(uid: ajustes.salidaUID)
+    }
+
+    func cambiarRespaldo() {
+        if ajustes.respaldoAccesibilidad, !LectorInterfazDjay.tienePermiso() {
+            LectorInterfazDjay.pedirPermiso()
+        }
+        actualizarRespaldo()
+    }
+
+    /// Pide el permiso de Accesibilidad: macOS muestra su diálogo, con el botón para abrir Ajustes del Sistema.
+    func pedirPermisoAccesibilidad() {
+        LectorInterfazDjay.pedirPermiso()
+    }
+
+    func abrirAjustesAccesibilidad() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
+    func cambiarAbrirAlIniciarSesion(_ activo: Bool) {
+        do {
+            if activo { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+        } catch {
+            anunciador.decir(Anuncio(texto: "No se pudo cambiar el arranque al iniciar sesión.",
+                                     categoria: "error-sesion", prioridad: .consulta))
+        }
+        abrirAlIniciarSesion = SMAppService.mainApp.status == .enabled
+    }
+
+    /// Dice el tempo de todos los discos con canción.
+    func decirTempos() {
+        let conCancion = discos.filter { $0.tieneCancion && $0.bpm > 1 }
+        guard !conCancion.isEmpty else {
+            decirConsulta(sinDatosTexto(nadaCargado: "No hay canciones cargadas."))
+            return
+        }
+        var opciones = ajustes.opcionesTempo
+        opciones.comparar = false
+        let texto = conCancion.map { Formato.avisoTempo(disco: $0, referencia: nil, opciones: opciones) }
+            .joined(separator: ". ")
+        decirConsulta(texto)
+    }
+
+    /// Dice el tiempo restante de los discos que suenan (o de los que tienen canción, si ninguno suena).
+    func decirRestante() {
+        let conTiempo = discos.filter { $0.restante != nil && $0.tieneCancion }
+        let sonando = conTiempo.filter(\.sonando)
+        let elegidos = sonando.isEmpty ? conTiempo : sonando
+        guard !elegidos.isEmpty else {
+            decirConsulta(sinDatosTexto(nadaCargado: "No hay canciones cargadas."))
+            return
+        }
+        let texto = elegidos.compactMap { d -> String? in
+            guard let r = d.restante else { return nil }
+            return "\(Formato.nombreDisco(d.numero)), quedan \(Formato.tiempoHablado(r))"
+        }.joined(separator: ". ")
+        decirConsulta(texto)
+    }
+
+    func probarFinPista() {
+        let texto = Formato.avisoFinPista(plantilla: ajustes.plantilla, disco: 1, segundos: ajustes.segundosAviso)
+        anunciador.decir(Anuncio(texto: ajustes.vozActiva ? texto : nil,
+                                 tono: ajustes.tonoActivo || !ajustes.vozActiva ? .finPista : nil,
+                                 categoria: "prueba", prioridad: .consulta))
+    }
+
+    func probarVoz() {
+        decirConsulta("Así suenan los avisos de Accessible Partner DJ.")
+    }
+
+    // MARK: - Ciclo de 30 vueltas por segundo
+
+    private func vuelta() {
+        let ahora = Date()
+        vueltas += 1
+
+        if let lote = receptor?.recoger() {
+            if !lote.valores.isEmpty {
+                for (direccion, valor) in lote.valores {
+                    DecodificadorDjay.aplicar(direccion: direccion, valor: valor, a: &discos)
+                }
+            }
+            contadorMensajes += lote.mensajes
+            if let u = lote.ultimoPaquete { ultimoPaquete = u }
+        }
+
+        let recibiendo = ultimoPaquete.map { ahora.timeIntervalSince($0) < 1.5 } ?? false
+        if recibiendo, fuente != .osc {
+            // Con OSC no se usa la lectura de pantalla.
+            for i in discos.indices { discos[i].restanteDirecto = nil }
+        }
+        if recibiendo {
+            // Si suena se sabe por la posición, que djay envía siempre (no solo al cambiar).
+            detector.actualizar(&discos, ahora: ahora)
+        }
+
+        // Una vez por segundo: djay abierto, permiso, mensajes por segundo, respaldo.
+        if ahora.timeIntervalSince(inicioConteo) >= 1 {
+            mensajesPorSegundo = Int(Double(contadorMensajes) / ahora.timeIntervalSince(inicioConteo))
+            contadorMensajes = 0
+            inicioConteo = ahora
+            djayAbierto = LectorInterfazDjay.djayAbierto()
+            permisoAccesibilidad = LectorInterfazDjay.tienePermiso()
+            revisarDatosQueFaltan(recibiendo: recibiendo, ahora: ahora)
+        }
+
+        let nuevaFuente: FuenteDatos = recibiendo ? .osc : (lectorInterfaz != nil ? .interfaz : .ninguna)
+        if nuevaFuente != fuente {
+            fuente = nuevaFuente
+            actualizarRespaldo()
+        }
+        revisarConexion(recibiendo: recibiendo)
+
+        // Vigilantes.
+        if fuente != .ninguna {
+            for aviso in finPista.revisar(discos, configuracion: ajustes.configuracionFinPista) {
+                avisarFinPista(aviso)
+            }
+            for aviso in tempo.revisar(discos, ahora: ahora, configuracion: ajustes.configuracionTempo) {
+                tempoPendiente[aviso.disco] = tempoPendiente[aviso.disco] ?? ahora
+            }
+        }
+        avisarTemposPendientes(ahora: ahora)
+
+        // La interfaz, unas 4 veces por segundo.
+        if vueltas % 8 == 0, discosVista != discos {
+            discosVista = discos
+        }
+    }
+
+    // MARK: - Datos que djay no envió
+
+    /// djay solo envía el título, la duración y el tempo cuando cambian. Si la app se abrió con
+    /// canciones ya cargadas, esos datos se leen una vez de la interfaz de djay (con permiso de
+    /// Accesibilidad); sin permiso, la tarjeta del disco explica qué hacer.
+    private func revisarDatosQueFaltan(recibiendo: Bool, ahora: Date) {
+        guard recibiendo else {
+            fijarSinDatos([])
+            lecturaInicialPendiente = true
+            return
+        }
+        let faltan = Set(discos.filter { !$0.tieneCancion && ($0.sonando || $0.tiempo > 0.5) }.map(\.numero))
+        if lecturaInicialPendiente, permisoAccesibilidad, !completando {
+            lecturaInicialPendiente = false
+            completando = true
+            ultimoIntentoCompletar = ahora
+            completador.leer { [weak self] datos in self?.datosLeidos(datos) }
+            return
+        }
+        guard !faltan.isEmpty else {
+            fijarSinDatos([])
+            return
+        }
+        guard permisoAccesibilidad else {
+            fijarSinDatos(faltan)
+            return
+        }
+        fijarSinDatos([])
+        guard !completando, ahora.timeIntervalSince(ultimoIntentoCompletar) >= 4 else { return }
+        completando = true
+        ultimoIntentoCompletar = ahora
+        completador.leer { [weak self] datos in self?.datosLeidos(datos) }
+    }
+
+    private func fijarSinDatos(_ valor: Set<Int>) {
+        if discosSinDatos != valor { discosSinDatos = valor }
+    }
+
+    private func datosLeidos(_ datos: [Int: DatosCancion]) {
+        completando = false
+        for (n, d) in datos {
+            guard let i = discos.firstIndex(where: { $0.numero == n }) else { continue }
+            d.completar(&discos[i])
+        }
+        if !datos.isEmpty { discosVista = discos }
+    }
+
+    private func avisarFinPista(_ aviso: VigilanteFinPista.Aviso) {
+        let texto = Formato.avisoFinPista(plantilla: ajustes.plantilla, disco: aviso.disco, segundos: aviso.segundos)
+        let conVoz = ajustes.vozActiva
+        let conTono = ajustes.tonoActivo || !conVoz
+        anunciador.decir(Anuncio(texto: conVoz ? texto : nil, tono: conTono ? .finPista : nil,
+                                 categoria: "fin-\(aviso.disco)", prioridad: .finPista))
+    }
+
+    private func avisarTemposPendientes(ahora: Date) {
+        guard let primero = tempoPendiente.values.min(), ahora.timeIntervalSince(primero) >= 0.2 else { return }
+        let cambiados = discos.filter { tempoPendiente[$0.numero] != nil && $0.bpm > 1 }
+        tempoPendiente.removeAll()
+        let opciones = ajustes.opcionesTempo
+        for grupo in Formato.agruparPorTempo(cambiados, decimales: opciones.decimales) {
+            let texto: String
+            if grupo.count > 1 {
+                texto = Formato.avisoTempoJuntos(grupo, opciones: opciones)
+            } else if let d = grupo.first {
+                let referencia = ajustes.tempoComparar ? Formato.referencia(para: d.numero, en: discos) : nil
+                texto = Formato.avisoTempo(disco: d, referencia: referencia, opciones: opciones)
+            } else {
+                continue
+            }
+            for d in grupo { anunciador.quitarPendiente(categoria: "tempo-\(d.numero)") }
+            anunciador.decir(Anuncio(texto: texto, tono: ajustes.tempoTono ? .tempo : nil,
+                                     categoria: "tempo-" + grupo.map { String($0.numero) }.joined(separator: "-"),
+                                     prioridad: .tempo))
+        }
+    }
+
+    private func decirConsulta(_ texto: String) {
+        anunciador.decir(Anuncio(texto: texto, categoria: "consulta", prioridad: .consulta))
+    }
+
+    private func sinDatosTexto(nadaCargado: String) -> String {
+        switch fuente {
+        case .ninguna:
+            return djayAbierto ? "No llegan datos de djay. Revisa que OSC esté activado en sus ajustes."
+                               : "djay Pro está cerrado."
+        case .osc, .interfaz:
+            if !discosSinDatos.isEmpty {
+                return "djay no envió los datos de las canciones cargadas. Da permiso de Accesibilidad a la app, o vuelve a cargarlas en djay."
+            }
+            return nadaCargado
+        }
+    }
+
+    // MARK: - Conexión
+
+    private func revisarConexion(recibiendo: Bool) {
+        guard ajustes.anunciarConexion else {
+            conexionAnunciada = recibiendo
+            return
+        }
+        // Primera vez: solo se anuncia si llegan datos (no se avisa una falta al abrir la app).
+        guard let anterior = conexionAnunciada else {
+            if recibiendo {
+                conexionAnunciada = true
+                anunciador.decir(Anuncio(texto: "Conectado con djay", tono: .conectado,
+                                         categoria: "conexion", prioridad: .informativa))
+            }
+            return
+        }
+        guard anterior != recibiendo else { return }
+        conexionAnunciada = recibiendo
+        if recibiendo {
+            anunciador.decir(Anuncio(texto: "Conectado con djay", tono: .conectado,
+                                     categoria: "conexion", prioridad: .informativa))
+        } else {
+            let texto = LectorInterfazDjay.djayAbierto()
+                ? "Se perdió la conexión con djay"
+                : "djay Pro se cerró"
+            anunciador.decir(Anuncio(texto: texto, tono: .desconectado,
+                                     categoria: "conexion", prioridad: .informativa))
+        }
+    }
+
+    private func receptorCambio(_ estado: EstadoReceptor) {
+        let anterior = estadoReceptor
+        estadoReceptor = estado
+        guard estado != anterior else { return }
+        switch estado {
+        case .puertoOcupado(let p):
+            anunciador.decir(Anuncio(texto: "El puerto \(p) está ocupado por otra app. Elige otro en Ajustes, Conexión con djay.",
+                                     categoria: "receptor", prioridad: .informativa))
+        case .error(let mensaje):
+            anunciador.decir(Anuncio(texto: "No se pudo recibir OSC: \(mensaje)",
+                                     categoria: "receptor", prioridad: .informativa))
+        case .escuchando, .detenido:
+            break
+        }
+    }
+
+    private func salidaCambio(_ estado: EstadoSalida) {
+        let anterior = estadoSalida
+        estadoSalida = estado
+        guard estado != anterior else { return }
+        if case .respaldo = estado {
+            anunciador.decir(Anuncio(texto: "La salida de audio elegida no está disponible. Los avisos van por la salida del sistema.",
+                                     categoria: "salida", prioridad: .informativa))
+        }
+    }
+
+    // MARK: - Respaldo por lectura de pantalla
+
+    private func actualizarRespaldo() {
+        let quiere = ajustes.respaldoAccesibilidad && fuente != .osc && !Entorno.enPruebas
+        if quiere, lectorInterfaz == nil {
+            let lector = LectorInterfazDjay { [weak self] r in self?.lecturaInterfaz(r) }
+            lectorInterfaz = lector
+            lector.iniciar()
+        } else if !quiere, let lector = lectorInterfaz {
+            lector.detener()
+            lectorInterfaz = nil
+            discosEnTranscurrido = []
+            for i in discos.indices { discos[i].restanteDirecto = nil }
+        }
+    }
+
+    private func lecturaInterfaz(_ r: LectorInterfazDjay.Resultado) {
+        guard lectorInterfaz != nil, fuente != .osc else { return }
+        permisoAccesibilidad = r.permiso
+        discosEnTranscurrido = r.discosEnTranscurrido
+        let vistos = Set(r.lecturas.map(\.disco))
+        for i in discos.indices {
+            let n = discos[i].numero
+            if let l = r.lecturas.first(where: { $0.disco == n }) {
+                let anterior = discos[i].restanteDirecto
+                discos[i].restanteDirecto = l.restante
+                if let s = l.sonando {
+                    discos[i].sonando = s
+                } else if let a = anterior, let ahora = l.restante {
+                    discos[i].sonando = a - ahora > 0.1 && a - ahora < 2
+                }
+            } else if !vistos.contains(n) {
+                discos[i].restanteDirecto = nil
+                discos[i].sonando = false
+            }
+        }
+    }
+
+    // MARK: - Textos de estado
+
+    /// Una frase clara sobre la conexión con djay.
+    var textoConexion: String {
+        switch estadoReceptor {
+        case .puertoOcupado(let p):
+            return "El puerto \(p) está ocupado por otra app. Elige otro puerto en Ajustes, Conexión con djay, y ponlo también en djay."
+        case .error(let m):
+            return "No se pudo abrir el receptor OSC: \(m)"
+        case .detenido, .escuchando:
+            break
+        }
+        switch fuente {
+        case .osc:
+            if !permisoAccesibilidad {
+                return "Conectado con djay Pro por OSC. djay solo envía los datos de una canción al cargarla: si ya había canciones cargadas al abrir esta app, vuelve a cargarlas, o da permiso de Accesibilidad a la app para que las lea."
+            }
+            return "Conectado con djay Pro por OSC."
+        case .interfaz:
+            if !permisoAccesibilidad { return "Falta el permiso de Accesibilidad para leer la pantalla de djay." }
+            return djayAbierto ? "Leyendo la pantalla de djay Pro (respaldo para djay 5)." : "djay Pro está cerrado."
+        case .ninguna:
+            if !djayAbierto { return "djay Pro está cerrado. Ábrelo para empezar." }
+            return "djay Pro está abierto, pero no llegan datos. Activa OSC en los ajustes de djay: Avanzado, Activar OSC, dirección 127.0.0.1, puerto \(ajustes.puertoOSC)."
+        }
+    }
+
+    var conectado: Bool { fuente != .ninguna }
+}

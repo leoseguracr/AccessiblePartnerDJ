@@ -1,0 +1,176 @@
+import AVFoundation
+import Foundation
+
+/// Textos que se dicen y se muestran. Los números van con la coma decimal del idioma de la Mac.
+enum Formato {
+
+    static func nombreDisco(_ n: Int) -> String { "Disco \(n)" }
+
+    static func numero(_ x: Double, decimales: Int) -> String {
+        let f = NumberFormatter()
+        f.locale = Locale.current
+        f.numberStyle = .decimal
+        f.usesGroupingSeparator = false
+        f.minimumFractionDigits = decimales
+        f.maximumFractionDigits = decimales
+        return f.string(from: NSNumber(value: x)) ?? String(format: "%.\(decimales)f", x)
+    }
+
+    // MARK: - Tiempo
+
+    /// "3:12" para la pantalla.
+    static func tiempoCorto(_ segundos: Double) -> String {
+        let s = max(0, Int(segundos.rounded(.down)))
+        return String(format: "%d:%02d", s / 60, s % 60)
+    }
+
+    /// "3 minutos 12 segundos" para VoiceOver y la voz.
+    static func tiempoHablado(_ segundos: Double) -> String {
+        let s = max(0, Int(segundos.rounded(.down)))
+        let m = s / 60, r = s % 60
+        var partes: [String] = []
+        if m > 0 { partes.append(m == 1 ? "1 minuto" : "\(m) minutos") }
+        if r > 0 || m == 0 { partes.append(r == 1 ? "1 segundo" : "\(r) segundos") }
+        return partes.joined(separator: " ")
+    }
+
+    // MARK: - Fin de pista
+
+    /// Marcas que la persona escribe en la frase del aviso.
+    static let marcaDisco = "[disco]"
+    static let marcaSegundos = "[segundos]"
+    static let plantillaFinPista = "[disco], quedan [segundos] segundos"
+
+    /// Pasa una frase con el formato viejo de Finish Song (%@ y %d) a las marcas legibles.
+    static func plantillaLegible(_ plantilla: String) -> String {
+        plantilla
+            .replacingOccurrences(of: "%@", with: marcaDisco)
+            .replacingOccurrences(of: "%d", with: marcaSegundos)
+    }
+
+    static func avisoFinPista(plantilla: String, disco: Int, segundos: Int) -> String {
+        let nombre = nombreDisco(disco)
+        var texto = plantillaLegible(plantilla)
+        var reemplazado = false
+        if texto.localizedCaseInsensitiveContains(marcaDisco) {
+            texto = texto.replacingOccurrences(of: marcaDisco, with: nombre, options: .caseInsensitive)
+            reemplazado = true
+        }
+        if texto.localizedCaseInsensitiveContains(marcaSegundos) {
+            texto = texto.replacingOccurrences(of: marcaSegundos, with: String(segundos), options: .caseInsensitive)
+            reemplazado = true
+        }
+        if !reemplazado || texto.trimmingCharacters(in: .whitespaces).isEmpty {
+            texto = "\(nombre), quedan \(segundos) segundos"
+        }
+        return texto
+    }
+
+    /// La velocidad de la voz como la dice VoiceOver: "Normal" o un porcentaje de la normal.
+    static func velocidadHablada(_ velocidad: Double) -> String {
+        let normal = Double(AVSpeechUtteranceDefaultSpeechRate)
+        guard normal > 0 else { return numero(velocidad, decimales: 2) }
+        let porcentaje = Int((velocidad / normal * 100).rounded())
+        if abs(porcentaje - 100) <= 3 { return "Normal" }
+        return "\(porcentaje) por ciento de la normal"
+    }
+
+    // MARK: - Tempo
+
+    static func bpm(_ valor: Double, decimales: Int) -> String {
+        numero(valor, decimales: decimales)
+    }
+
+    /// "más 2,1 por ciento", "menos 0,8 por ciento" o "pitch en cero".
+    static func pitchHablado(_ porcentaje: Double) -> String {
+        let redondeado = (porcentaje * 10).rounded() / 10
+        if abs(redondeado) < 0.05 { return "pitch en cero" }
+        let signo = redondeado > 0 ? "más" : "menos"
+        return "\(signo) \(numero(abs(redondeado), decimales: 1)) por ciento"
+    }
+
+    /// "+2,1 %" para la pantalla.
+    static func pitchCorto(_ porcentaje: Double) -> String {
+        let redondeado = (porcentaje * 10).rounded() / 10
+        if abs(redondeado) < 0.05 { return "0 %" }
+        let signo = redondeado > 0 ? "+" : "−"
+        return "\(signo)\(numero(abs(redondeado), decimales: 1)) %"
+    }
+
+    /// "0,4 más rápido que Disco 1", "1,2 más lento que Disco 1" o "igual que Disco 1".
+    static func comparacion(bpm: Double, con otro: EstadoDisco, decimales: Int) -> String {
+        let diferencia = bpm - otro.bpm
+        let factor = pow(10, Double(decimales))
+        let redondeada = (diferencia * factor).rounded() / factor
+        let nombre = nombreDisco(otro.numero)
+        if abs(redondeada) < 0.5 / factor { return "igual que \(nombre)" }
+        let cantidad = numero(abs(redondeada), decimales: decimales)
+        return redondeada > 0 ? "\(cantidad) más rápido que \(nombre)" : "\(cantidad) más lento que \(nombre)"
+    }
+
+    struct OpcionesTempo {
+        var decimales = 1
+        var incluirPitch = true
+        var comparar = true
+    }
+
+    /// Aviso completo de tempo de un disco, por ejemplo
+    /// "Disco 2, 126,5 BPM, más 2,1 por ciento, 0,4 más rápido que Disco 1".
+    static func avisoTempo(disco d: EstadoDisco, referencia: EstadoDisco?, opciones o: OpcionesTempo) -> String {
+        var partes = ["\(nombreDisco(d.numero)), \(bpm(d.bpm, decimales: o.decimales)) BPM"]
+        if o.incluirPitch, let p = d.pitchPorcentaje {
+            partes.append(pitchHablado(p))
+        }
+        if o.comparar, let r = referencia, r.bpm > 1 {
+            partes.append(comparacion(bpm: d.bpm, con: r, decimales: o.decimales))
+        }
+        return partes.joined(separator: ", ")
+    }
+
+    /// Agrupa los discos que quedaron con el mismo tempo (como se dice, con los decimales elegidos).
+    static func agruparPorTempo(_ discos: [EstadoDisco], decimales: Int) -> [[EstadoDisco]] {
+        var grupos: [String: [EstadoDisco]] = [:]
+        var orden: [String] = []
+        for d in discos.sorted(by: { $0.numero < $1.numero }) {
+            let clave = bpm(d.bpm, decimales: decimales)
+            if grupos[clave] == nil { orden.append(clave) }
+            grupos[clave, default: []].append(d)
+        }
+        return orden.compactMap { grupos[$0] }
+    }
+
+    /// Un solo aviso para varios discos que cambiaron juntos al mismo tempo, por ejemplo
+    /// "Disco 1 y Disco 2, 140,6 BPM. Disco 1, más 8,2 por ciento; Disco 2, menos 3,0 por ciento".
+    static func avisoTempoJuntos(_ discos: [EstadoDisco], opciones o: OpcionesTempo) -> String {
+        guard let primero = discos.first else { return "" }
+        let nombres = discos.map { nombreDisco($0.numero) }
+        let lista = nombres.count > 1
+            ? nombres.dropLast().joined(separator: ", ") + " y " + (nombres.last ?? "")
+            : nombres.joined()
+        var texto = "\(lista), \(bpm(primero.bpm, decimales: o.decimales)) BPM"
+        if o.incluirPitch {
+            let pitches = discos.compactMap { d in d.pitchPorcentaje.map { "\(nombreDisco(d.numero)), \(pitchHablado($0))" } }
+            if !pitches.isEmpty { texto += ". " + pitches.joined(separator: "; ") }
+        }
+        return texto
+    }
+
+    /// Elige el disco con el que comparar: otro disco que suena, el de fader más alto.
+    static func referencia(para disco: Int, en discos: [EstadoDisco]) -> EstadoDisco? {
+        discos
+            .filter { $0.numero != disco && $0.sonando && $0.tieneCancion && $0.bpm > 1 }
+            .max { a, b in a.fader == b.fader ? a.numero > b.numero : a.fader < b.fader }
+    }
+
+    // MARK: - Pantalla
+
+    /// "Título, de Artista".
+    static func cancion(_ d: EstadoDisco) -> String {
+        switch (d.titulo.isEmpty, d.artista.isEmpty) {
+        case (false, false): return "\(d.titulo), de \(d.artista)"
+        case (false, true): return d.titulo
+        case (true, false): return d.artista
+        case (true, true): return d.tieneCancion ? "Canción sin título" : ""
+        }
+    }
+}

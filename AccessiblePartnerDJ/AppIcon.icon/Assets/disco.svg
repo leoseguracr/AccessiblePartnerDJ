@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Disco de vinilo con surcos y etiqueta central -->
+  <circle cx="440" cy="584" r="300" fill="#15121F"/>
+  <circle cx="440" cy="584" r="262" fill="none" stroke="#3A3550" stroke-width="6"/>
+  <circle cx="440" cy="584" r="224" fill="none" stroke="#3A3550" stroke-width="6"/>
+  <circle cx="440" cy="584" r="186" fill="none" stroke="#3A3550" stroke-width="6"/>
+  <circle cx="440" cy="584" r="122" fill="#FFB347"/>
+  <circle cx="440" cy="584" r="22" fill="#15121F"/>
+</svg>

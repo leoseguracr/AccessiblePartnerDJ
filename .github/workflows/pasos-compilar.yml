@@ -1,0 +1,86 @@
+# Pasos de compilación de Accessible Partner DJ en un ejecutor macOS con Xcode 27.
+# Lo llama compilar.yml, que lo repite si GitHub no consigue arrancar la máquina.
+name: Pasos de compilación
+
+on:
+  workflow_call:
+    inputs:
+      intento:
+        type: number
+        required: true
+    outputs:
+      arranco:
+        description: "si cuando la máquina arrancó (entonces un fallo es del código y no se repite)"
+        value: ${{ jobs.compilar.outputs.arranco }}
+
+jobs:
+  compilar:
+    name: Compilar y probar (intento ${{ inputs.intento }})
+    # xcode-27 es la imagen alojada gratuita con Xcode 27 (hace falta para el ícono en
+    # formato Icon Composer). Comprobado para Encore Sala el 12 de noviembre de 2026.
+    runs-on: xcode-27
+    timeout-minutes: 30
+    outputs:
+      arranco: ${{ steps.arranque.outputs.arranco }}
+    steps:
+      - name: Marcar que la máquina arrancó
+        id: arranque
+        run: echo "arranco=si" >> "$GITHUB_OUTPUT"
+
+      - name: Obtener el código
+        uses: actions/checkout@v4
+
+      - name: Elegir el Xcode más reciente
+        run: |
+          ULTIMO=$(ls -d /Applications/Xcode_*.app | sed -E 's/.*Xcode_([0-9.]+)\.app/\1/' | sort -V | tail -1)
+          echo "Xcode elegido: $ULTIMO"
+          sudo xcode-select -s "/Applications/Xcode_${ULTIMO}.app/Contents/Developer"
+          xcodebuild -version
+
+      - name: Compilar (Release)
+        run: |
+          mkdir -p build
+          set -o pipefail
+          xcodebuild build \
+            -project AccessiblePartnerDJ.xcodeproj \
+            -scheme AccessiblePartnerDJ \
+            -configuration Release \
+            -destination "platform=macOS" \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
+            | tee build/compilacion.log | grep -E "error:|warning:|BUILD" || true
+          grep -q "BUILD SUCCEEDED" build/compilacion.log
+
+      - name: Comprobar que no hay advertencias de compilación
+        run: |
+          # Concurrencia estricta de Swift 6: cualquier advertencia del código detiene el flujo.
+          if grep -E "^/.*\.swift:[0-9]+:[0-9]+: warning:" build/compilacion.log; then
+            echo "Hay advertencias de compilación"; exit 1
+          fi
+
+      - name: Ejecutar las pruebas automatizadas
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project AccessiblePartnerDJ.xcodeproj \
+            -scheme AccessiblePartnerDJ \
+            -destination "platform=macOS" \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
+            | tee build/pruebas.log | grep -E "error:|failed|Executed|TEST" || true
+          grep -q "TEST SUCCEEDED" build/pruebas.log
+
+      - name: Comprobar el paquete
+        run: |
+          APP="build/DerivedData/Build/Products/Release/Accessible Partner DJ.app"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Contents/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :LSMinimumSystemVersion" "$APP/Contents/Info.plist"
+          test -f "$APP/Contents/Resources/AppIcon.icns" || { echo "Falta el ícono"; exit 1; }
+
+      - name: Guardar los registros de compilación
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: registros-compilacion-intento-${{ inputs.intento }}
+          path: build/*.log
+          retention-days: 7

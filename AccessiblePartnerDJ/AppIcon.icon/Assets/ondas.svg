@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Ondas de voz que salen del disco: el aviso que acompaña al DJ -->
+  <g fill="none" stroke="#7FE7FF" stroke-linecap="round" stroke-width="56">
+    <path d="M640 330 A170 170 0 0 1 760 450"/>
+    <path d="M660 200 A300 300 0 0 1 890 430"/>
+  </g>
+</svg>
