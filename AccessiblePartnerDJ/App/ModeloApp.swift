@@ -4,7 +4,7 @@ import ServiceManagement
 
 /// Secciones de la ventana principal.
 enum Seccion: String, CaseIterable, Identifiable, Hashable {
-    case enVivo, finPista, tempo, secciones
+    case enVivo, finPista, tempo, secciones, reloj
     var id: String { rawValue }
 
     var titulo: String {
@@ -13,6 +13,7 @@ enum Seccion: String, CaseIterable, Identifiable, Hashable {
         case .finPista: return "Fin de pista"
         case .tempo: return "Tempo"
         case .secciones: return "Secciones y frases"
+        case .reloj: return "Reloj MIDI"
         }
     }
 
@@ -22,6 +23,7 @@ enum Seccion: String, CaseIterable, Identifiable, Hashable {
         case .finPista: return "hourglass"
         case .tempo: return "metronome"
         case .secciones: return "music.note.list"
+        case .reloj: return "pianokeys"
         }
     }
 }
@@ -68,6 +70,8 @@ final class ModeloApp {
     private(set) var estadosAtajos: [AccionGlobal: EstadoAtajo] = [:]
     /// El disco que más se oye, para los avisos de secciones y frases.
     private(set) var discoPrincipal: Int?
+    /// Estado del reloj MIDI y de Ableton Link, para la pantalla Reloj MIDI.
+    private(set) var estadoReloj = EstadoReloj()
 
     // MARK: Estado interno (se actualiza 30 veces por segundo)
     @ObservationIgnored private var discos: [EstadoDisco] = (1...4).map { EstadoDisco(numero: $0) }
@@ -76,6 +80,7 @@ final class ModeloApp {
     @ObservationIgnored private var detector = DetectorReproduccion()
     @ObservationIgnored private var secciones = VigilanteSecciones()
     @ObservationIgnored let atajos = AtajosGlobales()
+    @ObservationIgnored private let reloj = MotorReloj()
     @ObservationIgnored private var atajosDjay: [AtajoMenu: String] = [:]
     /// Avisos de tempo que esperan un momento, por si otro disco cambia a la vez (la sincronización
     /// de djay mueve los dos): entonces se dicen juntos en un solo aviso.
@@ -123,6 +128,11 @@ final class ModeloApp {
         atajos.alPulsar = { [weak self] accion in self?.ejecutar(accion) }
         actualizarAtajos()
         salida.configurar(uid: ajustes.salidaUID)
+        reloj.iniciar(enviar: ajustes.relojActivo, link: ajustes.relojLink, adelantoMs: ajustes.relojAdelantoMs,
+                      alDisparar: { [weak self] orden in
+                          Task { @MainActor in self?.equiposDisparados(orden) }
+                      })
+        estadoReloj = reloj.estado()
         let receptor = ReceptorOSC { [weak self] estado in self?.receptorCambio(estado) }
         self.receptor = receptor
         receptor.iniciar(puerto: UInt16(ajustes.puertoOSC))
@@ -142,6 +152,7 @@ final class ModeloApp {
         ciclo?.cancel()
         ciclo = nil
         atajos.quitarTodos()
+        reloj.detener()
         anunciador.habilitado = false
         anunciador.callar()
         lectorInterfaz?.detener()
@@ -186,6 +197,8 @@ final class ModeloApp {
         case .decirSeccion: decirSeccion()
         case .repetir: repetirUltimo()
         case .callar: anunciador.callar()
+        case .arrancarEquipos: arrancarODetenerEquipos()
+        case .detenerEquipos: detenerEquiposYa()
         }
     }
 
@@ -395,10 +408,94 @@ final class ModeloApp {
             if discoPrincipal != secciones.principal { discoPrincipal = secciones.principal }
         }
 
+        // Tempo de respaldo del reloj MIDI (si no hay otras apps en Link): el del disco que más se oye.
+        reloj.fijarTempoRespaldo(discoDeReferencia().map(\.bpm))
+
         // La interfaz, unas 4 veces por segundo.
-        if vueltas % 8 == 0, discosVista != discos {
-            discosVista = discos
+        if vueltas % 8 == 0 {
+            if discosVista != discos { discosVista = discos }
+            let r = reloj.estado()
+            if r != estadoReloj { estadoReloj = r }
         }
+    }
+
+    // MARK: - Reloj MIDI
+
+    /// Aplica los ajustes del reloj (se llama al cambiarlos en la pantalla Reloj MIDI).
+    func aplicarReloj() {
+        guard !Entorno.enPruebas else { return }
+        reloj.configurar(enviar: ajustes.relojActivo, adelantoMs: ajustes.relojAdelantoMs)
+        reloj.activarLink(ajustes.relojLink)
+        estadoReloj = reloj.estado()
+    }
+
+    /// El disco que manda: el que más se oye, o si no, el primero que suena con tempo.
+    private func discoDeReferencia() -> EstadoDisco? {
+        let validos = discos.filter { $0.sonando && $0.bpm > 20 && $0.bpm < 400 && ajustes.discos.contains($0.numero) }
+        if let n = secciones.principal, let d = validos.first(where: { $0.numero == n }) { return d }
+        return validos.first
+    }
+
+    private func posicionDjay() -> PosicionDjay? {
+        guard fuente == .osc, let d = discoDeReferencia() else { return nil }
+        // barPhase de djay va de 0 a 4: los tiempos ya recorridos dentro del compás.
+        let leida = d.compas.rounded(.down) + min(3.9999, max(0, d.faseCompas)) / CalculoDisparo.tiemposPorCompas
+        // La posición es la del último paquete OSC; desde entonces la canción siguió avanzando
+        // (en la prueba con el simulador, sin esto el arranque salía unos 36 ms tarde).
+        let edad = min(0.25, max(0, Date().timeIntervalSince(ultimoPaquete ?? Date())))
+        let posicion = leida + edad * d.bpm / 60 / CalculoDisparo.tiemposPorCompas
+        return PosicionDjay(compas: posicion, bpm: d.bpm,
+                            compasesHastaFrase: secciones.compasesHastaFrase(de: d.numero, posicion: posicion,
+                                                                             compasesFrase: ajustes.frasesCompases))
+    }
+
+    /// Arranca los equipos MIDI en el siguiente tiempo, compás o frase (según el ajuste), o los
+    /// detiene si ya están en marcha. Con un disparo esperando, lo cancela.
+    func arrancarODetenerEquipos() {
+        guard ajustes.relojActivo else {
+            decirConsulta("El reloj MIDI está apagado. Actívalo en la pantalla Reloj MIDI.")
+            return
+        }
+        let e = reloj.estado()
+        if e.disparo != nil {
+            reloj.cancelarDisparo()
+            estadoReloj = reloj.estado()
+            decirConsulta("Disparo cancelado.")
+            return
+        }
+        guard !e.destinos.isEmpty else {
+            decirConsulta("No hay equipos MIDI conectados.")
+            return
+        }
+        guard let ahora = reloj.instantanea() else {
+            decirConsulta("El reloj MIDI no está listo.")
+            return
+        }
+        let orden: OrdenEquipos = e.enMarcha ? .detener : .arrancar
+        let plan = CalculoDisparo.planear(momento: ajustes.relojMomento, orden: orden, tiempoAhora: ahora.tiempo,
+                                          ahoraMicros: ahora.micros, tempoLink: ahora.tempo,
+                                          compartido: ahora.pares > 0, djay: posicionDjay(),
+                                          compasesFrase: ajustes.frasesCompases)
+        reloj.armar(orden, plan: plan)
+        estadoReloj = reloj.estado()
+        decirConsulta(CalculoDisparo.avisoArmado(orden, plan: plan, pedido: ajustes.relojMomento))
+    }
+
+    /// Detiene los equipos MIDI ahora mismo.
+    func detenerEquiposYa() {
+        guard ajustes.relojActivo else {
+            decirConsulta("El reloj MIDI está apagado.")
+            return
+        }
+        reloj.detenerYa()
+        estadoReloj = reloj.estado()
+        decirConsulta("Equipos detenidos.")
+    }
+
+    private func equiposDisparados(_ orden: OrdenEquipos) {
+        estadoReloj = reloj.estado()
+        anunciador.decir(Anuncio(texto: orden == .arrancar ? "En marcha." : "Detenidos.",
+                                 categoria: "reloj", prioridad: .informativa))
     }
 
     // MARK: - Datos que djay no envió

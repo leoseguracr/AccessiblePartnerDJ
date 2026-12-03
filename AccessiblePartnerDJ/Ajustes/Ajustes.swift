@@ -89,6 +89,13 @@ final class Ajustes {
     var frasesCompases: Int { didSet { d.set(frasesCompases, forKey: K.frasesCompases) } }
     var frasesCuenta: Bool { didSet { d.set(frasesCuenta, forKey: K.frasesCuenta) } }
 
+    // MARK: Reloj MIDI
+    var relojActivo: Bool { didSet { d.set(relojActivo, forKey: K.relojActivo) } }
+    var relojLink: Bool { didSet { d.set(relojLink, forKey: K.relojLink) } }
+    var relojMomento: MomentoDisparo { didSet { d.set(relojMomento.rawValue, forKey: K.relojMomento) } }
+    /// Milisegundos que se adelanta el reloj (negativo: se atrasa), para compensar la latencia.
+    var relojAdelantoMs: Int { didSet { d.set(relojAdelantoMs, forKey: K.relojAdelantoMs) } }
+
     // MARK: Atajos globales
     var atajosActivos: Bool { didSet { d.set(atajosActivos, forKey: K.atajosActivos) } }
     var atajosModificadores: ModificadoresAtajo { didSet { d.set(atajosModificadores.rawValue, forKey: K.atajosModificadores) } }
@@ -130,12 +137,18 @@ final class Ajustes {
         static let frasesActivo = "frasesActivo"
         static let frasesCompases = "frasesCompases"
         static let frasesCuenta = "frasesCuenta"
+        static let relojActivo = "relojActivo"
+        static let relojLink = "relojLink"
+        static let relojMomento = "relojMomento"
+        static let relojAdelantoMs = "relojAdelantoMs"
         static let atajosActivos = "atajosActivos"
         static let atajosModificadores = "atajosModificadores"
         static let atajosTeclas = "atajosTeclas"
     }
 
     static let opcionesEspera: [Double] = [0.5, 0.8, 1.2, 2.0]
+    /// De −100 a 100 milisegundos, de 5 en 5.
+    static let opcionesAdelanto = Array(stride(from: -100, through: 100, by: 5))
 
     init(defaults: UserDefaults = .standard, importarFinishSong: Bool = true) {
         d = defaults
@@ -170,6 +183,10 @@ final class Ajustes {
             K.frasesActivo: false,
             K.frasesCompases: 16,
             K.frasesCuenta: false,
+            K.relojActivo: true,
+            K.relojLink: true,
+            K.relojMomento: MomentoDisparo.frase.rawValue,
+            K.relojAdelantoMs: 0,
             K.atajosActivos: true,
             K.atajosModificadores: ModificadoresAtajo.opcionMayusculasComando.rawValue
         ])
@@ -209,6 +226,11 @@ final class Ajustes {
         frasesActivo = d.bool(forKey: K.frasesActivo)
         frasesCompases = d.integer(forKey: K.frasesCompases) == 8 ? 8 : 16
         frasesCuenta = d.bool(forKey: K.frasesCuenta)
+        relojActivo = d.bool(forKey: K.relojActivo)
+        relojLink = d.bool(forKey: K.relojLink)
+        relojMomento = MomentoDisparo(rawValue: d.string(forKey: K.relojMomento) ?? "") ?? .frase
+        let adelanto = d.integer(forKey: K.relojAdelantoMs)
+        relojAdelantoMs = Ajustes.opcionesAdelanto.contains(adelanto) ? adelanto : 0
         atajosActivos = d.bool(forKey: K.atajosActivos)
         atajosModificadores = ModificadoresAtajo(rawValue: d.string(forKey: K.atajosModificadores) ?? "") ?? .opcionMayusculasComando
         let guardadas = (d.dictionary(forKey: K.atajosTeclas) as? [String: String]) ?? [:]

@@ -215,7 +215,15 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++17";
 				CLANG_ENABLE_MODULES = YES;
+				SYSTEM_HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/Externos/link/include",
+					"$(SRCROOT)/Externos/link/extensions/abl_link/include",
+					"$(SRCROOT)/Externos/link/extensions/abl_link/src",
+					"$(SRCROOT)/Externos/link/modules/asio-standalone/include",
+				);
 				CLANG_ENABLE_OBJC_ARC = YES;
 				COPY_PHASE_STRIP = NO;
 				DEAD_CODE_STRIPPING = YES;
@@ -243,7 +251,15 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++17";
 				CLANG_ENABLE_MODULES = YES;
+				SYSTEM_HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/Externos/link/include",
+					"$(SRCROOT)/Externos/link/extensions/abl_link/include",
+					"$(SRCROOT)/Externos/link/extensions/abl_link/src",
+					"$(SRCROOT)/Externos/link/modules/asio-standalone/include",
+				);
 				CLANG_ENABLE_OBJC_ARC = YES;
 				COPY_PHASE_STRIP = NO;
 				DEAD_CODE_STRIPPING = YES;
@@ -280,10 +296,12 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "Accessible Partner DJ";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "© 2026 Leo Segura";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Accessible Partner DJ usa la red local para seguir el tempo de djay Pro y de otras apps por Ableton Link.";
 				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
 				MARKETING_VERSION = 0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.leocomunicaciones.AccessiblePartnerDJ;
+				SWIFT_OBJC_BRIDGING_HEADER = "AccessiblePartnerDJ/Link/Puente-Link.h";
 				PRODUCT_NAME = "Accessible Partner DJ";
 			};
 			name = Debug;
@@ -303,10 +321,12 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "Accessible Partner DJ";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "© 2026 Leo Segura";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Accessible Partner DJ usa la red local para seguir el tempo de djay Pro y de otras apps por Ableton Link.";
 				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
 				MARKETING_VERSION = 0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.leocomunicaciones.AccessiblePartnerDJ;
+				SWIFT_OBJC_BRIDGING_HEADER = "AccessiblePartnerDJ/Link/Puente-Link.h";
 				PRODUCT_NAME = "Accessible Partner DJ";
 			};
 			name = Release;

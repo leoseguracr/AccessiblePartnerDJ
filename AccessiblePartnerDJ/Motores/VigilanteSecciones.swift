@@ -120,6 +120,17 @@ struct VigilanteSecciones {
         return eventos
     }
 
+    /// Compases que faltan para el primer tiempo de la próxima frase del disco, desde `posicion`
+    /// (compases con fracción). Nulo si todavía no hubo un cambio de sección en la canción, que es
+    /// desde donde se cuentan las frases.
+    func compasesHastaFrase(de disco: Int, posicion: Double, compasesFrase: Int) -> Double? {
+        guard let inicio = pistas[disco]?.inicio, posicion.isFinite else { return nil }
+        let n = Double(max(1, compasesFrase))
+        var relativo = (posicion - Double(inicio)).truncatingRemainder(dividingBy: n)
+        if relativo < 0 { relativo += n }
+        return n - relativo
+    }
+
     /// La sección conocida de un disco (vacía si djay aún no la envió).
     func seccion(de disco: Int) -> String { pistas[disco]?.seccion ?? "" }
 

@@ -126,8 +126,60 @@ Con autorización de Leo, con VoiceOver activo y su djay Pro 6:
 
 La CI de GitHub corrió por primera vez en una Mac con el sistema en inglés y falló una prueba: los avisos decían "140.6 BPM" en vez de "140,6 BPM", porque los números seguían el idioma del sistema. Como los avisos son en español, ahora los decimales llevan siempre coma. Las 42 pruebas pasan con el sistema en español y también simulando inglés de Estados Unidos.
 
+## Etapa 3: reloj MIDI y Ableton Link (2 de diciembre de 2026)
+
+Qué se agregó:
+
+- Ableton Link 4.1.1 (extensión en C `abl_link`, con asio standalone) en `Externos/link`, compilado dentro de la app con `AccessiblePartnerDJ/Link/PuenteLink.cpp`. Sus cabeceras entran como cabeceras de sistema, para que sus advertencias no rompan la compilación con advertencias como errores. Licencia GPL versión 2; el crédito está en Acerca de.
+- `MotorReloj`: un hilo propio (calidad de servicio interactiva) despierta cada 2 ms y programa con CoreMIDI, con su hora exacta, los pulsos de los próximos 20 ms según la línea de tiempo de Link. Así un atraso del hilo no mueve los pulsos. Envía a todos los destinos MIDI que pertenecen a un equipo, menos el bus IAC y los desconectados.
+- Start (FA) va justo antes del pulso del primer tiempo; Stop (FC) en el pulso elegido. "Detener ya" y salir de la app mandan Stop al instante.
+- `CalculoDisparo` (funciones puras) calcula el siguiente tiempo, compás o frase. Con djay en Link, manda la cuadrícula de Link. Sin otras apps en Link, la línea propia se alinea con el compás de djay al arrancar, usando la posición del OSC corregida por su antigüedad.
+- Estado compartido entre el hilo y la app protegido con `OSAllocatedUnfairLock`; sin `!` forzados, `try!` ni `as!` en el código nuevo.
+
+Pruebas:
+
+- 18 pruebas nuevas (cálculo del disparo, pulsos sin repetir ni saltar, línea de tiempo movida, pausa del hilo, compases hasta la frase). 62 pruebas correctas.
+- Con la RD-6 real y el motor del reloj, en un programa de prueba: arranque 0,8 ms después del compás planeado; bombos cada 500,0 ms a 120 BPM (de 499,7 a 500,3) y cada 468,8 ms al pasar a 128 BPM (de 468,5 a 469,0).
+- Ese mismo programa con Thread Sanitizer, y con Address y Undefined Behavior Sanitizer: sin informes y con la misma precisión.
+- La app real con el simulador de djay (en el puerto 10001, porque djay estaba abierto mandando OSC al 10000) y el botón de arranque pulsado por accesibilidad, sin teclas ni foco: la RD-6 arrancó en el compás 29, primer tiempo de la frase de 8 compases contada desde el cambio de sección del compás 21.
+- Fallo encontrado y corregido: sin Link, el arranque salía 36 ms tarde, porque la posición de djay tenía la antigüedad del último paquete OSC y de la vuelta del ciclo. Con la corrección: 1,4 ms con Thread Sanitizer y 2,0 ms con Address y Undefined Behavior Sanitizer. Sin informes de ninguno; "Detener ya" detuvo la RD-6 al instante y la app se cerró bien (2,2 s con Thread Sanitizer).
+- Primera prueba descartada: con djay abierto, su OSC se mezcló con el del simulador y la frase salió en el compás equivocado. Las pruebas con el simulador deben usar otro puerto si djay está abierto.
+- Sin informes de cierre en DiagnosticReports. Compilación Release sin advertencias.
+
+## Etapa 3 con djay real, Ableton Link y VoiceOver (2 de diciembre de 2026)
+
+Con autorización de Leo se activó Ableton Link en djay (queda activado) y se hicieron la regresión con VoiceOver y la prueba con djay real.
+
+Regresión con VoiceOver, en la app real:
+
+- Las filas de la barra lateral se anuncian al bajar con flechas, también con pulsaciones rápidas.
+- Todos los controles de Reloj MIDI se anuncian con nombre y valor. El paso de "Adelantar el reloj" se anuncia al cambiar y quedó otra vez en 0. El menú "Cuándo arrancar o detener" se lee completo y Escape lo cierra sin cambiar nada.
+- Los 8 atajos globales funcionan.
+
+Arranque con djay real por Link:
+
+- La app vio a djay en la sesión de Link. Con el atajo global, djay al frente, la RD-6 arrancó en el tiempo de Link 72,002 (un compás exacto); sus bombos cayeron de 0,5 a 1,0 ms después de cada tiempo de Link. Armar en la frase y detener en la frase funcionaron.
+
+Fallo serio encontrado y corregido: la app le imponía su tempo a djay.
+
+- Qué pasó: la app activaba Link al abrirse y quedaba sola en la sesión, con 120 BPM. Al activar Link en djay, djay adoptó ese tempo: el Disco 1 pasó de 140 BPM con pitch en cero a 120 BPM, menos 14,3 %. Causa: cuando dos sesiones de Link se encuentran, gana la más antigua, y la de la app era más antigua que la nueva de djay.
+- Se devolvió el Disco 1 a 140 BPM con pitch en cero, fijando el tempo de la sesión de Link desde una herramienta de prueba, y se comprobó en la pantalla En vivo.
+- Corrección: la app ya no entra a Link al abrirse. `VigiaLink` oye, sin unirse, los anuncios que las apps con Link envían cada 250 ms (multidifusión 224.76.78.75, puerto 20808, en la interfaz local y en las de red). `GuardiaLink` (lógica pura) hace entrar a la app solo tras 1,5 s de anuncios seguidos de otra app, así la sesión de la otra app es siempre la más antigua (Link considera iguales las sesiones con menos de medio segundo de diferencia). En cuanto la app queda sola, sale de la sesión y vuelve a esperar. Si en 4 s no encuentra a la otra app, también sale. Mientras espera, el tempo sale del disco que más se oye en djay, como antes.
+- La vigía corre en su propia cola, nunca en el hilo de los pulsos ni en el principal. Una revisión encontró y corrigió un caso que habría cerrado la app: si la escucha no lograba unirse a ninguna red, se soltaba una fuente de eventos sin activar.
+- 9 pruebas nuevas de la guardia y del reconocimiento de anuncios. 71 pruebas correctas, sin advertencias.
+
+Prueba decisiva con djay real, con la app compilada con Thread Sanitizer:
+
+- Se apagó Link en djay y se abrió la app; esperó 15 s fuera de Link, con su tempo propio de 120 BPM. Al activar Link en djay, la app entró a la sesión y el Disco 1 siguió en 140 BPM con pitch en cero.
+- Con djay y la app en Link, el botón Arrancar arrancó la RD-6 en el tiempo de Link 12,002, a 140 BPM; bombos de 0,6 a 1,0 ms después de cada tiempo de Link.
+- Al apagar Link en djay, la app salió de la sesión; al volver a activarlo, entró otra vez. El Disco 1 siguió en 140 BPM.
+- Sin informes de Thread Sanitizer. La app se cerró bien en 2,2 s.
+- El mismo escenario con Address y Undefined Behavior Sanitizer: djay siguió en 140 BPM, arranque en el tiempo de Link 12,002, bombos de 0,6 a 0,9 ms; sin informes; la app se cerró en 0,3 s.
+- Versión Release instalada, sin advertencias y sin informes de cierre en DiagnosticReports. Con djay en Link, la app entró a la sesión y el Disco 1 siguió en 140 BPM. Repaso con VoiceOver de Reloj MIDI con el tabulador: cada control se anuncia con su nombre y valor, como antes.
+
 ## Pendiente de comprobar
 
 - Que los títulos con acentos de djay real se lean bien (las dos canciones cargadas no tenían acentos).
 - Desconectar los audífonos de monitor mientras suena un aviso.
 - Escuchar las pronunciaciones de las secciones y ajustar las que no suenen bien.
+- Etapa 3: que Leo acepte el permiso de red local, si macOS se lo pide.

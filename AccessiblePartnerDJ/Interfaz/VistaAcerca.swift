@@ -43,6 +43,10 @@ struct VistaAcerca: View {
                     .font(.caption)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
+                Text("Usa Ableton Link, de Ableton AG, con licencia GPL versión 2. Ableton y Link son marcas de Ableton AG.")
+                    .font(.caption)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text("© 2026 DJ Leo").font(.caption)
             }
             .padding(24)

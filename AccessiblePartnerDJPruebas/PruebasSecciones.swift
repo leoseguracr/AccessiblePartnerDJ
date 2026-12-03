@@ -119,6 +119,23 @@ final class PruebasSecciones: XCTestCase {
         XCTAssertEqual(frases, [19], "En el compás 27 cambia la sección: no hay beep de frase")
     }
 
+    func testCompasesHastaLaProximaFrase() {
+        // Para el disparo del reloj MIDI: la sección empieza en el compás 11; frases de 8 compases.
+        var discos = [DiscoSimulado(numero: 1, secciones: [(1, "Intro"), (11, "Groove")])]
+        var v = VigilanteSecciones()
+        var reloj = Date(timeIntervalSince1970: 1_000)
+        _ = tocar(&discos, &v, reloj: &reloj, segundos: 12, config: config())
+        XCTAssertNil(v.compasesHastaFrase(de: 1, posicion: 7, compasesFrase: 8), "Antes del primer cambio de sección no se sabe")
+        _ = tocar(&discos, &v, reloj: &reloj, segundos: 15, config: config())
+        let d = discos[0].disco
+        let posicion = d.compas.rounded(.down) + d.faseCompas / 4
+        XCTAssertEqual(posicion, 14.5, accuracy: 0.05)
+        XCTAssertEqual(v.compasesHastaFrase(de: 1, posicion: posicion, compasesFrase: 8) ?? -1, 4.5, accuracy: 0.05)
+        XCTAssertEqual(v.compasesHastaFrase(de: 1, posicion: posicion, compasesFrase: 16) ?? -1, 12.5, accuracy: 0.05)
+        XCTAssertEqual(v.compasesHastaFrase(de: 1, posicion: 19, compasesFrase: 8) ?? -1, 8, accuracy: 0.001,
+                       "Justo en el inicio de una frase, la próxima está a una frase entera")
+    }
+
     func testSinCambioDeSeccionNoHayFrases() {
         // Al abrir la app a mitad de una sección no se sabe dónde empiezan las frases.
         var discos = [DiscoSimulado(numero: 1, secciones: [(1, "Groove")])]

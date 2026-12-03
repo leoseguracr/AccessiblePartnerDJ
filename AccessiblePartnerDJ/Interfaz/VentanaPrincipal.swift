@@ -33,6 +33,7 @@ struct VentanaPrincipal: View {
             case .finPista: VistaFinPista()
             case .tempo: VistaTempo()
             case .secciones: VistaSecciones()
+            case .reloj: VistaReloj()
             }
         }
         .navigationTitle(modelo.seccion.titulo)

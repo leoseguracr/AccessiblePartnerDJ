@@ -34,11 +34,14 @@ Las etapas se cierran en orden. Ninguna etapa empieza sin cerrar la anterior con
 
 ## Etapa 3: reloj MIDI por USB
 
-- Envío de reloj MIDI (24 pulsos por negra) a los dispositivos elegidos: RD-6-AM y Xone:96.
-- Sigue el tempo del disco maestro (elegible: el que suena, el más fuerte en la mezcla o uno fijo).
-- Alineación de fase con el tiempo 1 del compás, Start, Stop y Continue opcionales.
-- Compensación de latencia ajustable.
-- Comprobar con el hardware real qué acepta cada equipo.
+Decidido con Leo el 2 de diciembre de 2026: general, no solo para la RD-6.
+
+- Reloj MIDI (24 pulsos por negra) a todos los equipos MIDI de hardware conectados, sin mensajes propios de ningún equipo.
+- Tempo y compás por Ableton Link, que es más preciso; si djay no tiene Link activado, el tempo sale del disco que más se oye (OSC) y el compás se ajusta al arrancar.
+- Atajo global que arranca o detiene los equipos en el siguiente tiempo, compás o frase; otro que los detiene ya.
+- Compensación de latencia ajustable (adelantar o atrasar el reloj).
+- Hecho: probado con la RD-6 real. Falta la regresión con VoiceOver y la prueba con djay y Link activado.
+- La Xone:96 queda para cuando Leo la conecte.
 
 ## Etapa 4: ayudas de mezcla
 
