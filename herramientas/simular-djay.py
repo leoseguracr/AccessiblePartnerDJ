@@ -38,8 +38,23 @@ inicio = time.time()
 while time.time() - inicio < duracion_prueba:
     t = time.time() - inicio
     bpm2 = 120 if t < 3 else (120 + min(1, (t - 3) / 0.5) * 2.4)
+    # Compás y tiempo a 120 BPM (un compás cada 2 s); secciones de 16 compases desde el compás 21,
+    # para oír pronto los cambios, los beeps de frase y la cuenta regresiva.
+    t1 = 37 + t
+    compas = int(t1 / 2) + 1
+    dentro = t1 % 2
+    nombres = ["Groove", "Buildup", "Drop", "Breakdown"]
+    bloque = max(0, (compas - 21) // 16)
+    seccion = nombres[bloque % 4] if compas >= 21 else "Intro"
+    siguiente = nombres[(bloque + 1) % 4] if compas >= 21 else "Groove"
     paquete = fijos + [
-        msg("/djay/turntable1/playback/time", 37 + t),   # quedan 33 al empezar
+        msg("/djay/turntable1/playback/bar", float(compas)),
+        msg("/djay/turntable1/playback/beat", float(int(dentro / 0.5) + 1)),
+        msg("/djay/turntable1/playback/barPhase", dentro * 2),
+        msg("/djay/turntable1/playback/segment/type", seccion),
+        msg("/djay/turntable1/playback/segment/upcomingType", siguiente),
+        msg("/djay/mixer/turntable1/meter", -8.0),
+        msg("/djay/turntable1/playback/time", t1),   # quedan 33 al empezar
         msg("/djay/turntable2/playback/time", 10),
         msg("/djay/turntable2/playback/bpm", bpm2),
     ]

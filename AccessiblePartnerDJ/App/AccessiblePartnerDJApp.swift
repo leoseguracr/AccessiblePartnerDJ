@@ -39,6 +39,11 @@ struct AccessiblePartnerDJApp: App {
             ComandosApp(modelo: delegado.modelo)
         }
 
+        Window("Acerca de Accessible Partner DJ", id: VistaAcerca.identificador) {
+            VistaAcerca()
+        }
+        .windowResizability(.contentSize)
+
         Settings {
             VistaAjustes()
                 .environment(delegado.modelo)
@@ -61,8 +66,12 @@ struct AccessiblePartnerDJApp: App {
 /// Menús de la app: Ver (secciones) y Avisos.
 struct ComandosApp: Commands {
     let modelo: ModeloApp
+    @Environment(\.openWindow) private var abrirVentana
 
     var body: some Commands {
+        CommandGroup(replacing: .appInfo) {
+            Button("Acerca de Accessible Partner DJ") { abrirVentana(id: VistaAcerca.identificador) }
+        }
         CommandGroup(replacing: .newItem) {}
 
         CommandGroup(before: .sidebar) {
@@ -78,8 +87,12 @@ struct ComandosApp: Commands {
                 .keyboardShortcut("t", modifiers: .command)
             Button("Decir tiempo restante") { modelo.decirRestante() }
                 .keyboardShortcut("r", modifiers: .command)
+            Button("Decir qué suena") { modelo.decirQueSuena() }
+            Button("Decir la sección") { modelo.decirSeccion() }
+            Button("Repetir el último aviso") { modelo.repetirUltimo() }
             Divider()
             Button("Probar aviso de fin de pista") { modelo.probarFinPista() }
+            Button("Probar aviso de sección") { modelo.probarSeccion() }
             Button("Callar avisos") { modelo.anunciador.callar() }
                 .keyboardShortcut(".", modifiers: .command)
         }

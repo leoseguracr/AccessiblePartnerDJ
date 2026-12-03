@@ -7,8 +7,9 @@ struct Anuncio: Sendable, Equatable {
     enum Prioridad: Int, Sendable, Comparable {
         case consulta = 0
         case informativa = 1
-        case tempo = 2
-        case finPista = 3
+        case seccion = 2
+        case tempo = 3
+        case finPista = 4
 
         static func < (a: Prioridad, b: Prioridad) -> Bool { a.rawValue < b.rawValue }
     }
@@ -18,6 +19,9 @@ struct Anuncio: Sendable, Equatable {
     /// Avisos con la misma categoría se reemplazan (por ejemplo, el tempo del mismo disco).
     var categoria: String
     var prioridad: Prioridad
+    /// Si llega a esta hora sin haber empezado a sonar, ya no vale y se descarta
+    /// (un cambio de sección dicho ocho segundos tarde confunde más de lo que ayuda).
+    var vence: Date? = nil
 }
 
 /// Ordena y dice los avisos: uno a la vez, los más importantes primero, y sin repetir
@@ -62,6 +66,14 @@ final class Anunciador {
         siguiente()
     }
 
+    /// Un tono suelto, fuera de la cola de avisos: suena al instante y no corta la voz
+    /// (los beeps de frase y la cuenta regresiva, que deben caer justo en el tiempo).
+    func tono(_ tipo: TipoTono) {
+        guard habilitado else { return }
+        registro.debug("Tono: \(String(describing: tipo), privacy: .public)")
+        salida.tono(tipo, volumen: Float(ajustes.volumen))
+    }
+
     /// Quita un aviso que aún no suena (por ejemplo, el tempo viejo de un disco que ahora se dice junto con otro).
     func quitarPendiente(categoria: String) {
         pendientes.removeAll { $0.categoria == categoria }
@@ -85,7 +97,14 @@ final class Anunciador {
     }
 
     private func siguiente() {
-        guard actual == nil, !pendientes.isEmpty else { return }
+        guard actual == nil else { return }
+        let ahora = Date()
+        pendientes.removeAll { anuncio in
+            guard let vence = anuncio.vence, vence < ahora else { return false }
+            registro.notice("Aviso vencido [\(anuncio.categoria, privacy: .public)]: \(anuncio.texto ?? "", privacy: .public)")
+            return true
+        }
+        guard !pendientes.isEmpty else { return }
         let anuncio = pendientes.removeFirst()
         let g = salida.nuevaGeneracion()
         actual = (anuncio, g)

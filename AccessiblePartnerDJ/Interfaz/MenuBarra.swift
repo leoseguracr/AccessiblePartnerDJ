@@ -20,6 +20,8 @@ struct MenuBarra: View {
         }
         Button("Decir tempos") { modelo.decirTempos() }
         Button("Decir tiempo restante") { modelo.decirRestante() }
+        Button("Decir qué suena") { modelo.decirQueSuena() }
+        Button("Decir la sección") { modelo.decirSeccion() }
 
         Divider()
 

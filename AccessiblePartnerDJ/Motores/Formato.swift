@@ -173,4 +173,51 @@ enum Formato {
         case (true, true): return d.tieneCancion ? "Canción sin título" : ""
         }
     }
+
+    // MARK: - Secciones
+
+    /// Cómo debe decir una voz en español los nombres de sección que djay envía en inglés, para que
+    /// suenen como en inglés y no como se escriben. La clave va en minúsculas, sin espacios ni guiones.
+    static let pronunciacionSecciones: [String: String] = [
+        "intro": "íntro", "outro": "áutro", "verse": "vers", "chorus": "córus",
+        "prechorus": "pri córus", "postchorus": "póust córus", "bridge": "brich", "hook": "juk",
+        "groove": "grúv", "buildup": "bíldap", "drop": "drop", "breakdown": "bréikdaun",
+        "break": "bréik", "trim": "trim", "main": "méin", "peak": "pik", "climax": "cláimax",
+        "riser": "ráiser", "lift": "lift", "interlude": "ínterlud", "ending": "énding",
+        "end": "end", "vocal": "vóucal", "fill": "fil", "ambient": "ámbient", "loop": "lup"
+    ]
+
+    /// El nombre de la sección para decirlo con una voz en español, sonando como en inglés.
+    /// Un nombre desconocido se dice tal cual, separando las palabras pegadas ("PreDrop": "Pre Drop").
+    static func seccionHablada(_ tipo: String) -> String {
+        let limpio = tipo.trimmingCharacters(in: .whitespacesAndNewlines)
+        let clave = limpio.lowercased().filter { $0.isLetter }
+        if let dicho = pronunciacionSecciones[clave] { return dicho }
+        var resultado = ""
+        for (i, c) in limpio.enumerated() {
+            if i > 0, c.isUppercase, let previa = resultado.last, previa.isLowercase { resultado.append(" ") }
+            resultado.append(c)
+        }
+        return resultado
+    }
+
+    /// Aviso de cambio de sección, por ejemplo "Disco 1, drop; después, grúv".
+    static func avisoSeccion(disco: Int, tipo: String, siguiente: String,
+                             incluirDisco: Bool, decirSiguiente: Bool) -> String {
+        var texto = seccionHablada(tipo)
+        if incluirDisco { texto = "\(nombreDisco(disco)), \(texto)" }
+        let otra = siguiente.trimmingCharacters(in: .whitespaces)
+        if decirSiguiente, !otra.isEmpty, otra.lowercased() != tipo.lowercased() {
+            texto += "; después, \(seccionHablada(otra))"
+        }
+        return texto
+    }
+
+    /// La sección para mostrarla en pantalla: "Drop. Después: Groove".
+    static func seccionVisible(tipo: String, siguiente: String) -> String {
+        guard !tipo.isEmpty else { return "" }
+        let otra = siguiente.trimmingCharacters(in: .whitespaces)
+        if otra.isEmpty || otra.lowercased() == tipo.lowercased() { return tipo }
+        return "\(tipo). Después: \(otra)"
+    }
 }

@@ -10,22 +10,28 @@ struct VistaTempo: View {
         Form {
             Section {
                 Toggle("Avisar cuando cambia el tempo de un disco", isOn: $ajustes.tempoActivo)
+                    .ayuda("Dice el nuevo tempo cuando sueltas el pitch de un disco.")
                 Toggle("Decir el porcentaje de pitch", isOn: $ajustes.tempoIncluirPitch)
                     .disabled(!ajustes.tempoActivo)
+                    .ayuda("Agrega cuánto subiste o bajaste el pitch, por ejemplo «más 2,1 por ciento».")
                 Toggle("Comparar con el otro disco que suena", isOn: $ajustes.tempoComparar)
                     .disabled(!ajustes.tempoActivo)
+                    .ayuda("Agrega si quedó más rápido o más lento que el otro disco que suena, y por cuánto.")
                 Toggle("Tono antes del aviso", isOn: $ajustes.tempoTono)
                     .disabled(!ajustes.tempoActivo)
+                    .ayuda("Un tono corto antes de decir el tempo.")
                 Picker("Esperar después de mover el pitch", selection: $ajustes.tempoEspera) {
                     ForEach(Ajustes.opcionesEspera, id: \.self) { s in
                         Text("\(Formato.numero(s, decimales: 1)) segundos").tag(s)
                     }
                 }
                 .disabled(!ajustes.tempoActivo)
+                .ayuda("Cuánto espera la app después de que dejas de mover el pitch para decir el tempo.")
                 Picker("Decimales del BPM", selection: $ajustes.tempoDecimales) {
                     Text("Uno").tag(1)
                     Text("Dos").tag(2)
                 }
+                .ayuda("Con cuántos decimales se dice el tempo.")
             } header: {
                 Text("Avisos de tempo").accessibilityAddTraits(.isHeader)
             } footer: {
@@ -34,7 +40,7 @@ struct VistaTempo: View {
 
             Section {
                 Button("Decir los tempos ahora") { modelo.decirTempos() }
-                    .help("Comando + T")
+                    .ayuda("Dice el tempo de cada disco con canción. Atajo: Comando + T.")
             }
         }
         .formStyle(.grouped)

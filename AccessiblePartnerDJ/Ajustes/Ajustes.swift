@@ -2,6 +2,46 @@ import Foundation
 import AVFoundation
 import Observation
 
+/// Modo de color de la app.
+enum Apariencia: String, CaseIterable, Identifiable, Sendable {
+    case automatica, clara, oscura
+    var id: String { rawValue }
+    var titulo: String {
+        switch self {
+        case .automatica: return "Automática, como el sistema"
+        case .clara: return "Clara"
+        case .oscura: return "Oscura"
+        }
+    }
+}
+
+/// Cómo se avisa un cambio de sección.
+enum ModoAvisoSeccion: String, CaseIterable, Identifiable, Sendable {
+    case vozYTono, soloVoz, soloTono
+    var id: String { rawValue }
+    var titulo: String {
+        switch self {
+        case .vozYTono: return "Tono y nombre de la sección"
+        case .soloVoz: return "Solo el nombre de la sección"
+        case .soloTono: return "Solo el tono"
+        }
+    }
+    var conVoz: Bool { self != .soloTono }
+    var conTono: Bool { self != .soloVoz }
+}
+
+/// De qué discos se avisan las secciones y las frases.
+enum DiscosSecciones: String, CaseIterable, Identifiable, Sendable {
+    case principal, todos
+    var id: String { rawValue }
+    var titulo: String {
+        switch self {
+        case .principal: return "Solo el disco que más se oye"
+        case .todos: return "Todos los discos que suenan"
+        }
+    }
+}
+
 /// Ajustes de la app. Se guardan solos en las preferencias del usuario.
 @MainActor
 @Observable
@@ -38,6 +78,24 @@ final class Ajustes {
     var anunciarConexion: Bool { didSet { d.set(anunciarConexion, forKey: K.anunciarConexion) } }
     var puertoOSC: Int { didSet { d.set(puertoOSC, forKey: K.puertoOSC) } }
     var respaldoAccesibilidad: Bool { didSet { d.set(respaldoAccesibilidad, forKey: K.respaldo) } }
+    var apariencia: Apariencia { didSet { d.set(apariencia.rawValue, forKey: K.apariencia) } }
+
+    // MARK: Secciones y frases
+    var seccionesActivo: Bool { didSet { d.set(seccionesActivo, forKey: K.seccionesActivo) } }
+    var seccionesModo: ModoAvisoSeccion { didSet { d.set(seccionesModo.rawValue, forKey: K.seccionesModo) } }
+    var seccionesSiguiente: Bool { didSet { d.set(seccionesSiguiente, forKey: K.seccionesSiguiente) } }
+    var seccionesDiscos: DiscosSecciones { didSet { d.set(seccionesDiscos.rawValue, forKey: K.seccionesDiscos) } }
+    var frasesActivo: Bool { didSet { d.set(frasesActivo, forKey: K.frasesActivo) } }
+    var frasesCompases: Int { didSet { d.set(frasesCompases, forKey: K.frasesCompases) } }
+    var frasesCuenta: Bool { didSet { d.set(frasesCuenta, forKey: K.frasesCuenta) } }
+
+    // MARK: Atajos globales
+    var atajosActivos: Bool { didSet { d.set(atajosActivos, forKey: K.atajosActivos) } }
+    var atajosModificadores: ModificadoresAtajo { didSet { d.set(atajosModificadores.rawValue, forKey: K.atajosModificadores) } }
+    /// Letra de cada acción (vacía = sin atajo).
+    var atajosTeclas: [AccionGlobal: String] {
+        didSet { d.set(Dictionary(uniqueKeysWithValues: atajosTeclas.map { ($0.key.rawValue, $0.value) }), forKey: K.atajosTeclas) }
+    }
 
     // Las claves de fin de pista, voz y salida son las mismas de Finish Song, para importar sus ajustes.
     private enum K {
@@ -64,6 +122,17 @@ final class Ajustes {
         static let puertoOSC = "puertoOSC"
         static let respaldo = "respaldoAccesibilidad"
         static let importado = "importadoDeFinishSong"
+        static let apariencia = "apariencia"
+        static let seccionesActivo = "seccionesActivo"
+        static let seccionesModo = "seccionesModo"
+        static let seccionesSiguiente = "seccionesSiguiente"
+        static let seccionesDiscos = "seccionesDiscos"
+        static let frasesActivo = "frasesActivo"
+        static let frasesCompases = "frasesCompases"
+        static let frasesCuenta = "frasesCuenta"
+        static let atajosActivos = "atajosActivos"
+        static let atajosModificadores = "atajosModificadores"
+        static let atajosTeclas = "atajosTeclas"
     }
 
     static let opcionesEspera: [Double] = [0.5, 0.8, 1.2, 2.0]
@@ -92,7 +161,17 @@ final class Ajustes {
             K.barraMenus: true,
             K.anunciarConexion: true,
             K.puertoOSC: 10000,
-            K.respaldo: false
+            K.respaldo: false,
+            K.apariencia: Apariencia.automatica.rawValue,
+            K.seccionesActivo: true,
+            K.seccionesModo: ModoAvisoSeccion.vozYTono.rawValue,
+            K.seccionesSiguiente: true,
+            K.seccionesDiscos: DiscosSecciones.principal.rawValue,
+            K.frasesActivo: false,
+            K.frasesCompases: 16,
+            K.frasesCuenta: false,
+            K.atajosActivos: true,
+            K.atajosModificadores: ModificadoresAtajo.opcionMayusculasComando.rawValue
         ])
         if importarFinishSong { Self.importarDeFinishSong(en: defaults) }
 
@@ -122,6 +201,28 @@ final class Ajustes {
         anunciarConexion = d.bool(forKey: K.anunciarConexion)
         puertoOSC = Self.limitar(d.integer(forKey: K.puertoOSC), 1024, 65535, 10000)
         respaldoAccesibilidad = d.bool(forKey: K.respaldo)
+        apariencia = Apariencia(rawValue: d.string(forKey: K.apariencia) ?? "") ?? .automatica
+        seccionesActivo = d.bool(forKey: K.seccionesActivo)
+        seccionesModo = ModoAvisoSeccion(rawValue: d.string(forKey: K.seccionesModo) ?? "") ?? .vozYTono
+        seccionesSiguiente = d.bool(forKey: K.seccionesSiguiente)
+        seccionesDiscos = DiscosSecciones(rawValue: d.string(forKey: K.seccionesDiscos) ?? "") ?? .principal
+        frasesActivo = d.bool(forKey: K.frasesActivo)
+        frasesCompases = d.integer(forKey: K.frasesCompases) == 8 ? 8 : 16
+        frasesCuenta = d.bool(forKey: K.frasesCuenta)
+        atajosActivos = d.bool(forKey: K.atajosActivos)
+        atajosModificadores = ModificadoresAtajo(rawValue: d.string(forKey: K.atajosModificadores) ?? "") ?? .opcionMayusculasComando
+        let guardadas = (d.dictionary(forKey: K.atajosTeclas) as? [String: String]) ?? [:]
+        var teclas: [AccionGlobal: String] = [:]
+        for accion in AccionGlobal.allCases {
+            let t = guardadas[accion.rawValue] ?? accion.teclaPorOmision
+            teclas[accion] = AtajosGlobales.teclasPosibles.contains(t) || t.isEmpty ? t : accion.teclaPorOmision
+        }
+        atajosTeclas = teclas
+    }
+
+    var configuracionSecciones: VigilanteSecciones.Configuracion {
+        .init(secciones: seccionesActivo, frases: frasesActivo, compasesFrase: frasesCompases,
+              cuenta: frasesCuenta, soloPrincipal: seccionesDiscos == .principal, discos: discos)
     }
 
     var configuracionFinPista: VigilanteFinPista.Configuracion {

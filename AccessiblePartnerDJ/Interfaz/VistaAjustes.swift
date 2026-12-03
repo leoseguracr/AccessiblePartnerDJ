@@ -11,6 +11,7 @@ struct VistaAjustes: View {
         case general = "General"
         case voz = "Voz y sonido"
         case conexion = "Conexión con djay"
+        case atajos = "Atajos globales"
 
         var id: String { rawValue }
 
@@ -19,6 +20,7 @@ struct VistaAjustes: View {
             case .general: return "gearshape"
             case .voz: return "speaker.wave.2"
             case .conexion: return "cable.connector"
+            case .atajos: return "command"
             }
         }
     }
@@ -42,6 +44,7 @@ struct VistaAjustes: View {
             case .general: AjustesGeneral()
             case .voz: AjustesVoz()
             case .conexion: AjustesConexion()
+            case .atajos: AjustesAtajos()
             }
         }
         .navigationTitle(pagina.rawValue)
@@ -66,12 +69,20 @@ private struct AjustesGeneral: View {
         @Bindable var ajustes = ajustes
         Form {
             Section {
+                Picker("Apariencia", selection: $ajustes.apariencia) {
+                    ForEach(Apariencia.allCases) { Text($0.titulo).tag($0) }
+                }
+                .onChange(of: ajustes.apariencia) { modelo.aplicarApariencia() }
+                .ayuda("Modo claro, modo oscuro, o automático para seguir el modo que tenga el sistema en cada momento.")
                 Toggle("Mostrar en la barra de menús", isOn: $ajustes.mostrarEnBarraMenus)
+                    .ayuda("Muestra un ícono de audífonos en la barra de menús, con los avisos más usados.")
                 Toggle("Abrir al iniciar sesión", isOn: Binding(
                     get: { modelo.abrirAlIniciarSesion },
                     set: { modelo.cambiarAbrirAlIniciarSesion($0) }
                 ))
+                .ayuda("La app se abre sola cuando inicias sesión en la Mac.")
                 Toggle("Anunciar cuando se conecta o se pierde djay", isOn: $ajustes.anunciarConexion)
+                    .ayuda("Dice «Conectado con djay» al empezar a recibir datos y avisa si se pierden.")
             } header: {
                 Text("General").accessibilityAddTraits(.isHeader)
             }
@@ -84,6 +95,7 @@ private struct AjustesGeneral: View {
                             if activo { ajustes.discos.insert(n) } else { ajustes.discos.remove(n) }
                         }
                     ))
+                    .ayuda("Si está desmarcado, la app no avisa nada de este disco.")
                 }
             } header: {
                 Text("Discos que vigila la app").accessibilityAddTraits(.isHeader)
@@ -114,16 +126,20 @@ private struct AjustesVoz: View {
                             .tag(v.identifier)
                     }
                 }
+                .ayuda("La voz que dice los avisos. Puede ser distinta de la de VoiceOver.")
                 Slider(value: $ajustes.velocidadVoz,
                        in: Double(AVSpeechUtteranceMinimumSpeechRate)...Double(AVSpeechUtteranceMaximumSpeechRate)) {
                     Text("Velocidad")
                 }
                 .accessibilityValue(Formato.velocidadHablada(ajustes.velocidadVoz))
+                .ayuda("Qué tan rápido hablan los avisos.")
                 Slider(value: $ajustes.volumen, in: 0...1) {
                     Text("Volumen")
                 }
                 .accessibilityValue("\(Int((ajustes.volumen * 100).rounded())) por ciento")
+                .ayuda("Volumen de los avisos y los tonos, sin cambiar el volumen del sistema.")
                 Button("Probar la voz") { modelo.probarVoz() }
+                    .ayuda("Dice una frase de ejemplo con la voz, la velocidad y el volumen elegidos.")
             } header: {
                 Text("Voz de los avisos").accessibilityAddTraits(.isHeader)
             }
@@ -139,10 +155,12 @@ private struct AjustesVoz: View {
                     }
                 }
                 .onChange(of: ajustes.salidaUID) { modelo.cambiarSalida() }
+                .ayuda("Por dónde suenan los avisos. Si el dispositivo se desconecta, los avisos van por la salida del sistema.")
                 Text(textoSalida)
                     .font(.callout)
                     .foregroundStyle(.secondary)
                 Button("Actualizar la lista de salidas") { salidas = DispositivosAudio.salidas() }
+                    .ayuda("Vuelve a buscar dispositivos de audio, por ejemplo si acabas de conectar unos audífonos.")
             } header: {
                 Text("Salida de audio").accessibilityAddTraits(.isHeader)
             } footer: {
@@ -206,8 +224,10 @@ private struct AjustesConexion: View {
                     TextField("Puerto", text: $puertoTexto)
                         .frame(maxWidth: 120)
                         .onSubmit(aplicar)
+                        .ayuda("Número de puerto entre 1024 y 65535. Debe ser el mismo que pusiste en djay.")
                     Button("Aplicar", action: aplicar)
                         .disabled(puertoValido == nil || puertoValido == ajustes.puertoOSC)
+                        .ayuda("Empieza a escuchar en el puerto escrito.")
                 }
                 if puertoValido == nil {
                     Text("El puerto debe ser un número entre 1024 y 65535.")
@@ -226,6 +246,7 @@ private struct AjustesConexion: View {
                     Text("Falta el permiso de Accesibilidad.")
                         .foregroundStyle(.orange)
                     Button("Dar permiso de Accesibilidad") { modelo.pedirPermisoAccesibilidad() }
+                        .ayuda("Abre el aviso de macOS para dar permiso de Accesibilidad a esta app.")
                 }
             } header: {
                 Text("Canciones ya cargadas").accessibilityAddTraits(.isHeader)
@@ -234,16 +255,17 @@ private struct AjustesConexion: View {
             }
 
             Section {
-                Toggle("Leer la pantalla de djay si no llega OSC", isOn: $ajustes.respaldoAccesibilidad)
+                Toggle("Avisar el tiempo restante en versiones anteriores a djay Pro 6", isOn: $ajustes.respaldoAccesibilidad)
                     .onChange(of: ajustes.respaldoAccesibilidad) { modelo.cambiarRespaldo() }
+                    .ayuda("Solo para versiones de djay anteriores a la 6: la app lee el tiempo restante en la pantalla de djay.")
                 if ajustes.respaldoAccesibilidad, !modelo.permisoAccesibilidad {
-                    Text("Este respaldo también necesita el permiso de Accesibilidad.")
+                    Text("Para esto también hace falta el permiso de Accesibilidad.")
                         .foregroundStyle(.orange)
                 }
             } header: {
-                Text("Respaldo para djay 5").accessibilityAddTraits(.isHeader)
+                Text("Versiones anteriores a djay Pro 6").accessibilityAddTraits(.isHeader)
             } footer: {
-                Text("djay 5 no envía OSC. Con este respaldo, la app lee el tiempo restante en la pantalla de djay, como Finish Song. El tempo y las demás funciones necesitan djay 6.")
+                Text("Este soporte solo sirve para avisar el tiempo restante en versiones de djay anteriores a la 6, nada más.")
             }
         }
         .formStyle(.grouped)
@@ -259,5 +281,80 @@ private struct AjustesConexion: View {
         guard let p = puertoValido else { return }
         ajustes.puertoOSC = p
         modelo.aplicarPuerto()
+    }
+}
+
+// MARK: - Atajos globales
+
+private struct AjustesAtajos: View {
+    @Environment(ModeloApp.self) private var modelo
+    @Environment(Ajustes.self) private var ajustes
+
+    var body: some View {
+        @Bindable var ajustes = ajustes
+        Form {
+            Section {
+                Toggle("Usar atajos globales", isOn: $ajustes.atajosActivos)
+                    .onChange(of: ajustes.atajosActivos) { modelo.actualizarAtajos() }
+                    .ayuda("Los atajos funcionan aunque djay Pro u otra app esté al frente.")
+                Picker("Teclas de los atajos", selection: $ajustes.atajosModificadores) {
+                    ForEach(ModificadoresAtajo.allCases) { Text($0.titulo).tag($0) }
+                }
+                .onChange(of: ajustes.atajosModificadores) { modelo.actualizarAtajos() }
+                .disabled(!ajustes.atajosActivos)
+                .ayuda("Las teclas que se mantienen pulsadas junto con la letra. Ninguna opción usa Control + Opción, que son las teclas de VoiceOver.")
+            } header: {
+                Text("Atajos globales").encabezado()
+            } footer: {
+                Text("La app revisa los menús de djay Pro y avisa si una combinación ya la usa djay u otra app. Una combinación que choca no se activa, para que djay no pierda su atajo.")
+            }
+
+            Section {
+                ForEach(AccionGlobal.allCases) { accion in
+                    VStack(alignment: .leading, spacing: 4) {
+                        Picker(accion.titulo, selection: tecla(accion)) {
+                            Text("Sin atajo").tag("")
+                            ForEach(AtajosGlobales.teclasPosibles, id: \.self) { Text($0).tag($0) }
+                        }
+                        .accessibilityValue(valorHablado(accion))
+                        .ayuda("Elige la letra que se pulsa con \(ajustes.atajosModificadores.titulo).")
+                        Text(AtajosGlobales.descripcion(modelo.estadosAtajos[accion]))
+                            .font(.callout)
+                            .foregroundStyle(colorEstado(modelo.estadosAtajos[accion]))
+                            .accessibilityHidden(true)
+                    }
+                    .disabled(!ajustes.atajosActivos)
+                }
+            } header: {
+                Text("Letra de cada atajo").encabezado()
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    private func tecla(_ accion: AccionGlobal) -> Binding<String> {
+        Binding(
+            get: { ajustes.atajosTeclas[accion] ?? "" },
+            set: { nueva in
+                ajustes.atajosTeclas[accion] = nueva
+                modelo.actualizarAtajos()
+            }
+        )
+    }
+
+    /// VoiceOver dice la combinación completa y si funciona, sin leer otra línea aparte.
+    private func valorHablado(_ accion: AccionGlobal) -> String {
+        let letra = ajustes.atajosTeclas[accion] ?? ""
+        let estado = AtajosGlobales.descripcion(modelo.estadosAtajos[accion])
+        guard !letra.isEmpty else { return estado }
+        return "\(ajustes.atajosModificadores.titulo) + \(letra). \(estado)"
+    }
+
+    private func colorEstado(_ estado: EstadoAtajo?) -> Color {
+        switch estado {
+        case .libre: return .secondary
+        case .sinAtajo, .desactivados, .none: return .secondary
+        case .repetido, .chocaConDjay, .ocupado: return .orange
+        }
     }
 }

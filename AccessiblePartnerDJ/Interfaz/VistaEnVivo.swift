@@ -28,9 +28,11 @@ struct VistaEnVivo: View {
 
                 HStack(spacing: 12) {
                     Button("Decir tempos") { modelo.decirTempos() }
-                        .help("Comando + T")
+                        .ayuda("Dice el tempo de cada disco con canción. Atajo: Comando + T.")
                     Button("Decir tiempo restante") { modelo.decirRestante() }
-                        .help("Comando + R")
+                        .ayuda("Dice cuánto le queda a cada disco que suena. Atajo: Comando + R.")
+                    Button("Decir qué suena") { modelo.decirQueSuena() }
+                        .ayuda("Dice el título y el artista de cada disco que suena.")
                 }
                 .controlSize(.large)
             }
@@ -75,7 +77,13 @@ struct TarjetaDisco: View {
                     Text("Quedan \(Formato.tiempoCorto(r))")
                         .monospacedDigit()
                         .accessibilityLabel("Quedan \(Formato.tiempoHablado(r))")
-                } else if modelo.discosEnTranscurrido.contains(disco.numero) {
+                }
+                let seccion = Formato.seccionVisible(tipo: disco.seccion, siguiente: disco.seccionSiguiente)
+                if disco.sonando, !seccion.isEmpty {
+                    Text("Sección: \(seccion)")
+                        .lineLimit(2)
+                }
+                if disco.restante == nil, modelo.discosEnTranscurrido.contains(disco.numero) {
                     Text("Pon el contador de este disco en tiempo restante.")
                         .foregroundStyle(.orange)
                 }
@@ -86,6 +94,7 @@ struct TarjetaDisco: View {
                     .foregroundStyle(.orange)
                     .fixedSize(horizontal: false, vertical: true)
                 Button("Dar permiso de Accesibilidad") { modelo.pedirPermisoAccesibilidad() }
+                    .ayuda("Abre el aviso de macOS para dar permiso de Accesibilidad a esta app.")
             } else {
                 Text("Vacío")
                     .foregroundStyle(.secondary)

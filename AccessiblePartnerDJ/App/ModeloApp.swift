@@ -4,7 +4,7 @@ import ServiceManagement
 
 /// Secciones de la ventana principal.
 enum Seccion: String, CaseIterable, Identifiable, Hashable {
-    case enVivo, finPista, tempo
+    case enVivo, finPista, tempo, secciones
     var id: String { rawValue }
 
     var titulo: String {
@@ -12,6 +12,7 @@ enum Seccion: String, CaseIterable, Identifiable, Hashable {
         case .enVivo: return "En vivo"
         case .finPista: return "Fin de pista"
         case .tempo: return "Tempo"
+        case .secciones: return "Secciones y frases"
         }
     }
 
@@ -20,6 +21,7 @@ enum Seccion: String, CaseIterable, Identifiable, Hashable {
         case .enVivo: return "dot.radiowaves.left.and.right"
         case .finPista: return "hourglass"
         case .tempo: return "metronome"
+        case .secciones: return "music.note.list"
         }
     }
 }
@@ -62,12 +64,19 @@ final class ModeloApp {
     /// Discos que suenan o tienen posición, pero de los que djay no envió los datos de la canción
     /// y la app no puede leerlos porque le falta el permiso de Accesibilidad.
     private(set) var discosSinDatos: Set<Int> = []
+    /// Estado de cada atajo global, para Ajustes.
+    private(set) var estadosAtajos: [AccionGlobal: EstadoAtajo] = [:]
+    /// El disco que más se oye, para los avisos de secciones y frases.
+    private(set) var discoPrincipal: Int?
 
     // MARK: Estado interno (se actualiza 30 veces por segundo)
     @ObservationIgnored private var discos: [EstadoDisco] = (1...4).map { EstadoDisco(numero: $0) }
     @ObservationIgnored private var finPista = VigilanteFinPista()
     @ObservationIgnored private var tempo = VigilanteTempo()
     @ObservationIgnored private var detector = DetectorReproduccion()
+    @ObservationIgnored private var secciones = VigilanteSecciones()
+    @ObservationIgnored let atajos = AtajosGlobales()
+    @ObservationIgnored private var atajosDjay: [AtajoMenu: String] = [:]
     /// Avisos de tempo que esperan un momento, por si otro disco cambia a la vez (la sincronización
     /// de djay mueve los dos): entonces se dicen juntos en un solo aviso.
     @ObservationIgnored private var tempoPendiente: [Int: Date] = [:]
@@ -106,10 +115,13 @@ final class ModeloApp {
     func iniciar() {
         guard !iniciado else { return }
         iniciado = true
+        aplicarApariencia()
         if Entorno.enPruebas {
             anunciador.habilitado = false
             return
         }
+        atajos.alPulsar = { [weak self] accion in self?.ejecutar(accion) }
+        actualizarAtajos()
         salida.configurar(uid: ajustes.salidaUID)
         let receptor = ReceptorOSC { [weak self] estado in self?.receptorCambio(estado) }
         self.receptor = receptor
@@ -129,6 +141,7 @@ final class ModeloApp {
     func detener() {
         ciclo?.cancel()
         ciclo = nil
+        atajos.quitarTodos()
         anunciador.habilitado = false
         anunciador.callar()
         lectorInterfaz?.detener()
@@ -136,6 +149,44 @@ final class ModeloApp {
         receptor?.detenerYEsperar()
         receptor = nil
         salida.detenerYEsperar()
+    }
+
+    // MARK: - Apariencia y atajos
+
+    func aplicarApariencia() {
+        switch ajustes.apariencia {
+        case .automatica: NSApp?.appearance = nil
+        case .clara: NSApp?.appearance = NSAppearance(named: .aqua)
+        case .oscura: NSApp?.appearance = NSAppearance(named: .darkAqua)
+        }
+    }
+
+    /// Lee los atajos de los menús de djay (para no chocar con ellos) y registra los atajos globales.
+    func actualizarAtajos() {
+        guard !Entorno.enPruebas else { return }
+        aplicarAtajos()
+        LectorAtajosDjay.leer { [weak self] leidos in
+            guard let self else { return }
+            if !leidos.isEmpty || self.atajosDjay.isEmpty { self.atajosDjay = leidos }
+            self.aplicarAtajos()
+        }
+    }
+
+    private func aplicarAtajos() {
+        atajos.aplicar(activos: ajustes.atajosActivos, modificadores: ajustes.atajosModificadores,
+                       teclas: ajustes.atajosTeclas, atajosDjay: atajosDjay)
+        estadosAtajos = atajos.estados
+    }
+
+    func ejecutar(_ accion: AccionGlobal) {
+        switch accion {
+        case .decirTempos: decirTempos()
+        case .decirRestante: decirRestante()
+        case .queSuena: decirQueSuena()
+        case .decirSeccion: decirSeccion()
+        case .repetir: repetirUltimo()
+        case .callar: anunciador.callar()
+        }
     }
 
     // MARK: - Acciones
@@ -206,6 +257,68 @@ final class ModeloApp {
         decirConsulta(texto)
     }
 
+    /// Dice qué canción suena en cada disco (o las cargadas, si ninguno suena).
+    func decirQueSuena() {
+        let conCancion = discos.filter { $0.tieneCancion && !Formato.cancion($0).isEmpty }
+        let sonando = conCancion.filter(\.sonando)
+        guard !conCancion.isEmpty else {
+            decirConsulta(sinDatosTexto(nadaCargado: "No hay canciones cargadas."))
+            return
+        }
+        let texto: String
+        if sonando.isEmpty {
+            texto = "Nada suena. " + conCancion.map { "\(Formato.nombreDisco($0.numero)), en pausa: \(Formato.cancion($0))" }
+                .joined(separator: ". ")
+        } else {
+            texto = sonando.map { "\(Formato.nombreDisco($0.numero)): \(Formato.cancion($0))" }.joined(separator: ". ")
+        }
+        decirConsulta(texto)
+    }
+
+    /// Dice la sección de los discos que suenan.
+    func decirSeccion() {
+        let sonando = discos.filter { $0.sonando && !$0.seccion.isEmpty }
+        guard !sonando.isEmpty else {
+            let algoSuena = discos.contains(where: \.sonando)
+            decirConsulta(algoSuena ? "djay todavía no envió la sección. La envía cuando cambia." : "Nada suena.")
+            return
+        }
+        let texto = sonando.map {
+            Formato.avisoSeccion(disco: $0.numero, tipo: $0.seccion, siguiente: $0.seccionSiguiente,
+                                 incluirDisco: true, decirSiguiente: true)
+        }.joined(separator: ". ")
+        decirConsulta(texto)
+    }
+
+    func repetirUltimo() {
+        let texto = anunciador.ultimoTexto
+        decirConsulta(texto.isEmpty ? "Todavía no hay avisos." : texto)
+    }
+
+    func probarSeccion() {
+        if ajustes.seccionesModo.conTono { anunciador.tono(.seccion) }
+        let texto = Formato.avisoSeccion(disco: 1, tipo: "Drop", siguiente: "Breakdown",
+                                         incluirDisco: ajustes.seccionesDiscos == .todos,
+                                         decirSiguiente: ajustes.seccionesSiguiente)
+        anunciador.decir(Anuncio(texto: ajustes.seccionesModo.conVoz ? texto : nil,
+                                 categoria: "prueba", prioridad: .consulta))
+    }
+
+    func probarFrase() {
+        guard ajustes.frasesCuenta else {
+            anunciador.tono(.frase)
+            return
+        }
+        // Cuenta de cuatro tiempos a 128 BPM y luego el primer tiempo de la frase.
+        Task { [weak self] in
+            for t in 1...4 {
+                self?.anunciador.tono(.cuenta(tiempo: t))
+                try? await Task.sleep(for: .milliseconds(469))
+            }
+            self?.anunciador.tono(.frase)
+        }
+    }
+
     func probarFinPista() {
         let texto = Formato.avisoFinPista(plantilla: ajustes.plantilla, disco: 1, segundos: ajustes.segundosAviso)
         anunciador.decir(Anuncio(texto: ajustes.vozActiva ? texto : nil,
@@ -248,8 +361,11 @@ final class ModeloApp {
             mensajesPorSegundo = Int(Double(contadorMensajes) / ahora.timeIntervalSince(inicioConteo))
             contadorMensajes = 0
             inicioConteo = ahora
+            let djayAntes = djayAbierto, permisoAntes = permisoAccesibilidad
             djayAbierto = LectorInterfazDjay.djayAbierto()
             permisoAccesibilidad = LectorInterfazDjay.tienePermiso()
+            // djay se abrió o llegó el permiso: se revisan otra vez sus atajos de menú.
+            if (djayAbierto && !djayAntes) || (permisoAccesibilidad && !permisoAntes) { actualizarAtajos() }
             revisarDatosQueFaltan(recibiendo: recibiendo, ahora: ahora)
         }
 
@@ -270,6 +386,14 @@ final class ModeloApp {
             }
         }
         avisarTemposPendientes(ahora: ahora)
+
+        // Secciones y frases: solo con OSC, que es lo que trae la sección y el compás.
+        if fuente == .osc {
+            for evento in secciones.revisar(discos, ahora: ahora, configuracion: ajustes.configuracionSecciones) {
+                avisar(evento)
+            }
+            if discoPrincipal != secciones.principal { discoPrincipal = secciones.principal }
+        }
 
         // La interfaz, unas 4 veces por segundo.
         if vueltas % 8 == 0, discosVista != discos {
@@ -330,6 +454,24 @@ final class ModeloApp {
         let conTono = ajustes.tonoActivo || !conVoz
         anunciador.decir(Anuncio(texto: conVoz ? texto : nil, tono: conTono ? .finPista : nil,
                                  categoria: "fin-\(aviso.disco)", prioridad: .finPista))
+    }
+
+    private func avisar(_ evento: VigilanteSecciones.Evento) {
+        switch evento {
+        case .seccion(let disco, let tipo, let siguiente):
+            let modo = ajustes.seccionesModo
+            if modo.conTono { anunciador.tono(.seccion) }
+            guard modo.conVoz else { return }
+            let texto = Formato.avisoSeccion(disco: disco, tipo: tipo, siguiente: siguiente,
+                                             incluirDisco: ajustes.seccionesDiscos == .todos,
+                                             decirSiguiente: ajustes.seccionesSiguiente)
+            anunciador.decir(Anuncio(texto: texto, categoria: "seccion-\(disco)", prioridad: .seccion,
+                                     vence: Date().addingTimeInterval(4)))
+        case .frase:
+            anunciador.tono(.frase)
+        case .cuenta(_, let tiempo):
+            anunciador.tono(.cuenta(tiempo: tiempo))
+        }
     }
 
     private func avisarTemposPendientes(ahora: Date) {
@@ -485,7 +627,7 @@ final class ModeloApp {
             return "Conectado con djay Pro por OSC."
         case .interfaz:
             if !permisoAccesibilidad { return "Falta el permiso de Accesibilidad para leer la pantalla de djay." }
-            return djayAbierto ? "Leyendo la pantalla de djay Pro (respaldo para djay 5)." : "djay Pro está cerrado."
+            return djayAbierto ? "Leyendo el tiempo restante en la pantalla de djay (versión anterior a djay Pro 6)." : "djay Pro está cerrado."
         case .ninguna:
             if !djayAbierto { return "djay Pro está cerrado. Ábrelo para empezar." }
             return "djay Pro está abierto, pero no llegan datos. Activa OSC en los ajustes de djay: Avanzado, Activar OSC, dirección 127.0.0.1, puerto \(ajustes.puertoOSC)."

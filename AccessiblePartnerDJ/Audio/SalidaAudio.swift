@@ -3,11 +3,17 @@ import CoreAudio
 import os
 
 /// Tonos cortos de la app.
-enum TipoTono: Sendable {
+enum TipoTono: Sendable, Equatable {
     case finPista
     case tempo
     case conectado
     case desconectado
+    /// Cambio de sección (antes del nombre, si se dice).
+    case seccion
+    /// Primer tiempo de una frase nueva (cada 8 o 16 compases).
+    case frase
+    /// Cuenta regresiva en el último compás antes de la frase; el cuarto tiempo es más agudo.
+    case cuenta(tiempo: Int)
 
     /// Frecuencias (Hz) de cada nota y duración total.
     var notas: [Double] {
@@ -16,6 +22,9 @@ enum TipoTono: Sendable {
         case .tempo: return [660]
         case .conectado: return [523.3, 784]
         case .desconectado: return [784, 523.3]
+        case .seccion: return [659.3, 987.8]
+        case .frase: return [1_568]
+        case .cuenta(let t): return [t >= 4 ? 1_318.5 : 1_046.5]
         }
     }
 
@@ -24,6 +33,9 @@ enum TipoTono: Sendable {
         case .finPista: return 0.28
         case .tempo: return 0.09
         case .conectado, .desconectado: return 0.24
+        case .seccion: return 0.2
+        case .frase: return 0.07
+        case .cuenta: return 0.045
         }
     }
 }

@@ -93,7 +93,37 @@ Leo notó la voz de los avisos sucia, algo distorsionada, con cualquier voz y cu
 
 Corrección: `ConversorVoz` usa un solo conversor por anuncio, dentro de la cola de audio, y al final lo vacía para no cortar la última sílaba. Con la misma frase: ninguna muestra perdida y ningún salto brusco. Prueba nueva `testConversorVozSinCortes`; 31 pruebas correctas. Thread, Address y Undefined Behavior Sanitizer con el simulador hablando por los audífonos: sin informes, y la app se cerró bien. Leo lo escuchó y confirmó que la voz ya se oye limpia.
 
+## Etapa 2: secciones, frases, atajos globales y apariencia (2 de diciembre de 2026)
+
+Lo nuevo:
+- Avisos de sección (Intro, Drop, Breakdown...) con el nombre en inglés, escrito para que la voz en español lo diga como en inglés ("grúv", "bíldap"). Se elige voz y tono, solo voz o solo tono.
+- Beep al empezar cada frase de 8 o 16 compases, con cuenta regresiva opcional de 4 tiempos. Las frases se cuentan desde el último cambio de sección, porque la cuadrícula de djay no empieza en el compás 1.
+- Solo se avisa con el disco sonando y la posición avanzando sin saltos: al saltar o mover la posición, también en pausa, djay manda cambios en ráfaga que no se avisan.
+- Por omisión solo avisa el disco que más se oye (medidor y fader); cambia de disco solo si otro lo supera por 3 dB durante 1,5 segundos.
+- Atajos globales con Opción + Mayúsculas + Comando, que funcionan con djay al frente. La app lee los atajos de los menús de djay por accesibilidad y no registra ninguna combinación que choque con ellos; la Q queda fuera (cierra la sesión del Mac). Si otra app ya usa una combinación, la página Atajos globales lo dice.
+- Modo claro, oscuro y automático; ayuda de VoiceOver en todos los controles; ventana Acerca de con el logo de DJ Leo; el texto de djay 5 ya no menciona otras apps.
+
+Auditoría:
+- Compila sin advertencias con concurrencia estricta de Swift 6. Sin desenvolvimientos forzados, `try!` ni `as!`; el puntero del manejador de atajos se comprueba por tipo antes de convertirlo.
+- 41 pruebas automatizadas, todas correctas, 10 de ellas nuevas para secciones, frases, saltos, pausa, disco principal, pronunciación y atajos.
+- El simulador de djay ahora manda compases, secciones y medidor. Con él, Thread Sanitizer y Address + Undefined Behavior Sanitizer: sin informes, y la app se cerró bien. El registro mostró los avisos de sección justo en el tiempo 1, la cuenta regresiva cada medio segundo (120 BPM) y el beep de frase 8 compases después del cambio de sección.
+- Fallo encontrado en esa prueba: un aviso de sección esperó 8 segundos detrás de los avisos de tempo y de fin de pista, y se dijo cuando ya no valía. Ahora un aviso de sección que no empieza a sonar en 4 segundos se descarta (el tono de sección sí suena a tiempo) y queda en el registro como "Aviso vencido".
+- Sin informes de cierres en DiagnosticReports. Instalada en Aplicaciones.
+
+## Etapa 2 con djay real y VoiceOver (2 de diciembre de 2026)
+
+Con autorización de Leo, con VoiceOver activo y su djay Pro 6:
+- Regresión con VoiceOver: Secciones y frases (Comando + 4), Ajustes (General con Apariencia, Conexión con djay y Atajos globales) y Acerca de. Todos los controles se leen con su nombre y su valor. Los menús se recorren con flechas y se cierran con Escape. Cada atajo dice su combinación y su estado ("Opción + Mayúsculas + Comando + R. La misma letra ya está en «Decir el tiempo restante»"). Comando + W cierra Ajustes y Acerca de, y Comando + Q cierra la app.
+- Apariencia: con el sistema en modo oscuro, "Clara" puso la ventana clara (brillo medio 244 de 255) y "Automática" la devolvió a oscura (40).
+- Los seis atajos globales funcionaron con djay al frente, y djay siguió al frente.
+- Reproduciendo el disco 2 en djay: los avisos de sección llegaron al empezar cada sección ("bíldap; después, drop", "drop; después, grúv", "áutro; después, trim") y el beep de frase cayó 16 compases después del cambio de sección.
+- Fallo encontrado: si una frase y un cambio de sección caían en el mismo compás, sonaban los dos tonos encimados, porque djay manda la sección nueva unos 35 ms después del compás. Ahora el beep de frase espera una vuelta, y si llega la sección suena solo su tono. Prueba nueva `testFraseYSeccionEnElMismoCompasSuenaSoloLaSeccion`; 42 pruebas correctas; Thread Sanitizer sin informes.
+- Incidente: tras la primera reproducción en djay, VoiceOver dejó de hablar: su cursor quedó en la biblioteca de djay aunque la app estaba al frente. Se reinició VoiceOver con aviso por voz. No se repitió al pasar de djay a la app ni en otra reproducción con avisos, en la que VoiceOver siguió el foco todo el tiempo, así que no se sabe la causa. djay usaba más del 100 % del procesador en ese momento. Si vuelve a pasar en uso real, conviene anotar qué se estaba haciendo.
+- Ajustes de Leo devueltos como estaban: atajos, apariencia automática y beeps de frase desactivados.
+- Sin informes de cierres de la app, de djay ni de VoiceOver en DiagnosticReports.
+
 ## Pendiente de comprobar
 
 - Que los títulos con acentos de djay real se lean bien (las dos canciones cargadas no tenían acentos).
 - Desconectar los audífonos de monitor mientras suena un aviso.
+- Escuchar las pronunciaciones de las secciones y ajustar las que no suenen bien.
