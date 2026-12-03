@@ -122,6 +122,10 @@ Con autorización de Leo, con VoiceOver activo y su djay Pro 6:
 - Ajustes de Leo devueltos como estaban: atajos, apariencia automática y beeps de frase desactivados.
 - Sin informes de cierres de la app, de djay ni de VoiceOver en DiagnosticReports.
 
+## Decimales con el sistema en inglés (2 de diciembre de 2026)
+
+La CI de GitHub corrió por primera vez en una Mac con el sistema en inglés y falló una prueba: los avisos decían "140.6 BPM" en vez de "140,6 BPM", porque los números seguían el idioma del sistema. Como los avisos son en español, ahora los decimales llevan siempre coma. Las 42 pruebas pasan con el sistema en español y también simulando inglés de Estados Unidos.
+
 ## Pendiente de comprobar
 
 - Que los títulos con acentos de djay real se lean bien (las dos canciones cargadas no tenían acentos).

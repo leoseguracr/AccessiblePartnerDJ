@@ -6,9 +6,11 @@ enum Formato {
 
     static func nombreDisco(_ n: Int) -> String { "Disco \(n)" }
 
+    /// Los avisos son en español: los decimales llevan coma aunque el sistema esté en otro idioma
+    /// (con el Mac en inglés salía "140.6 BPM", y la voz en español lo leía distinto).
     static func numero(_ x: Double, decimales: Int) -> String {
         let f = NumberFormatter()
-        f.locale = Locale.current
+        f.locale = Locale(identifier: "es_CR")
         f.numberStyle = .decimal
         f.usesGroupingSeparator = false
         f.minimumFractionDigits = decimales
