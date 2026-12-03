@@ -116,7 +116,7 @@ struct VistaMezcla: View {
                 Toggle("Avisar los loops", isOn: $ajustes.anunciarLoops)
                     .ayuda("Por ejemplo: «Disco 1: loop de 4 tiempos».")
                 Toggle("Avisar los efectos", isOn: $ajustes.anunciarEfectos)
-                    .ayuda("Por ejemplo: «Disco 2: Echo activado». Los nombres de los efectos llegan de djay en inglés.")
+                    .ayuda("Por ejemplo: «Disco 2: Echo activado». Los nombres de los efectos llegan de djay en inglés. Si djay todavía no mandó el nombre, la app dice el número: «Disco 2: efecto 1 activado».")
                 Toggle("Avisar los cambios de Neural Mix", isOn: $ajustes.anunciarNeural)
                     .ayuda("Por ejemplo: «Disco 1: sin voces» o «solo batería».")
             } header: {

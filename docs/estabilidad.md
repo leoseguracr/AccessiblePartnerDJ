@@ -232,11 +232,21 @@ Con autorización de Leo para mandar teclas y tomar el foco durante esta prueba.
 - 102 pruebas correctas, Swift 6 sin advertencias. Los recorridos simulados de los dos modos, con Thread Sanitizer y con Address y Undefined Behavior Sanitizer, dieron todos los avisos esperados y ningún informe. Sin informes de cierre en DiagnosticReports.
 - Se devolvieron los ajustes de Leo: se borraron el modo y los lados del crossfader que dejaron las pruebas, y la app quedó abierta en segundo plano.
 
+## Etapa 4: efectos del panel con djay real (3 de diciembre de 2026)
+
+Con autorización de Leo, desde el menú Disco 1, FX, de djay.
+
+- Encender y apagar los efectos 1 y 2 del Disco 1: djay manda solo `fx/M/active`, sin el nombre del efecto. La app dijo «Disco 1: efecto 2 activado», «efecto 2 desactivado», «efecto 1 activado» y «efecto 1 desactivado».
+- Caso límite: si un efecto ya estaba encendido antes de abrir la app, al apagarlo no hay aviso, porque la app no sabía que estaba encendido. Se deja así a propósito: avisar de todo valor desconocido podría dar avisos falsos si djay manda su estado al cargar una canción.
+- Se aclaró la ayuda de "Avisar los efectos": si djay todavía no mandó el nombre, la app dice el número del efecto.
+- 102 pruebas correctas y versión Release instalada, sin advertencias ni informes de cierre. Solo cambió el texto de una ayuda, así que no se repitió la regresión con VoiceOver.
+- djay quedó como estaba: los tres efectos del Disco 1 apagados.
+
 ## Pendiente de comprobar
 
 - Que los títulos con acentos de djay real se lean bien (las dos canciones cargadas no tenían acentos).
 - Desconectar los audífonos de monitor mientras suena un aviso.
 - Escuchar las pronunciaciones de las secciones y ajustar las que no suenen bien.
 - Etapa 3: que Leo acepte el permiso de red local, si macOS se lo pide.
-- Etapa 4 con djay real: los efectos del panel de efectos (los Instant FX no mandan OSC).
+- Etapa 4 con djay real: si djay manda el nombre del efecto (`type`) al elegir otro efecto en el panel.
 - Etapa 4 con la Xone:96 real: medir sus mensajes y aprender sus faders.

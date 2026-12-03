@@ -52,4 +52,5 @@ Mezcladora interna de djay:
 - `meter`: se mide antes del fader. Con canciones normales la mediana ronda -3 dB, los picos llegan a +2,5 dB y entre 2 y 3 de cada 100 lecturas pasan de 0 dB. Por eso la saturación no se deduce de lecturas sueltas sobre 0 dB.
 - Loops: al activar uno llegan `inTime`, `outTime` y `active` como números decimales; `beats` llega después y como texto (por ejemplo "4"). La app calcula el largo con la entrada, la salida y el tempo.
 - Neural Mix: las partes llegan en minúsculas y en inglés: `vocals`, `drums`, `bass` y `harmonic`. Cada una manda `audibleVolume`, `solo` y `mute`.
-- Los botones de Instant FX no mandan OSC. Falta probar los efectos del panel de efectos (`fx/M/...`).
+- Los botones de Instant FX no mandan OSC.
+- Efectos del panel (`fx/M/...`): al encender o apagar uno llega solo `fx/M/active`, como número decimal (1 o 0). En la prueba no llegó `type`, así que la app no supo el nombre y dijo el número («Disco 1: efecto 1 activado»). Falta ver si djay manda `type` al elegir otro efecto: el selector de efectos no se pudo manejar por Accesibilidad.
