@@ -136,10 +136,11 @@ struct VigilanteSecciones {
 
     // MARK: - Disco que más se oye
 
-    /// Nivel que se oye: el medidor del canal, bajado según el fader del disco.
+    /// Nivel que se oye: el medidor del canal, bajado según el fader del disco (el de la mezcladora
+    /// externa si se conoce) y el crossfader.
     static func nivelAudible(_ d: EstadoDisco) -> Double {
         guard d.sonando else { return -120 }
-        let fader = min(1, max(0, d.fader))
+        let fader = d.faderEfectivo * min(1, max(0, d.gananciaCrossfader))
         guard fader > 0.001 else { return -120 }
         return max(-120, d.nivel) + 20 * log10(fader)
     }

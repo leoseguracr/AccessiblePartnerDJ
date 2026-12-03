@@ -4,7 +4,8 @@ import Carbon.HIToolbox
 
 /// Lo que se puede hacer con un atajo global, aunque djay Pro esté al frente.
 enum AccionGlobal: String, CaseIterable, Identifiable, Sendable {
-    case decirTempos, decirRestante, queSuena, decirSeccion, repetir, callar, arrancarEquipos, detenerEquipos
+    case decirTempos, decirRestante, queSuena, decirSeccion, repetir, callar, arrancarEquipos, detenerEquipos,
+         cuadrar, decirMezcla
     var id: String { rawValue }
 
     var titulo: String {
@@ -17,6 +18,8 @@ enum AccionGlobal: String, CaseIterable, Identifiable, Sendable {
         case .callar: return "Callar los avisos"
         case .arrancarEquipos: return "Arrancar o detener los equipos MIDI"
         case .detenerEquipos: return "Detener los equipos MIDI ya"
+        case .cuadrar: return "Decir si el disco que entra está cuadrado"
+        case .decirMezcla: return "Decir qué se oye en la mezcla"
         }
     }
 
@@ -30,6 +33,8 @@ enum AccionGlobal: String, CaseIterable, Identifiable, Sendable {
         case .callar: return "C"
         case .arrancarEquipos: return "P"
         case .detenerEquipos: return "X"
+        case .cuadrar: return "F"
+        case .decirMezcla: return "M"
         }
     }
 }

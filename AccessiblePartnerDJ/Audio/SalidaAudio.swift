@@ -122,7 +122,7 @@ final class SalidaAudio: @unchecked Sendable {
     /// La conversión al formato del motor se hace en la cola, con un solo conversor por anuncio:
     /// el conversor de frecuencia guarda unas muestras de cada trozo para el siguiente, y con un
     /// conversor nuevo por trozo esas muestras se perdían y la voz sonaba sucia, con chasquidos.
-    func encolarVoz(_ bufer: AVAudioPCMBuffer, generacion g: Int, volumen: Float) {
+    func encolarVoz(_ bufer: AVAudioPCMBuffer, generacion g: Int, volumen: Float, lado: Float = 0) {
         guard g == generacionActual(), bufer.frameLength > 0,
               let copia = Self.copiar(bufer) else { return }
         let caja = Bufer(pcm: copia)
@@ -134,14 +134,15 @@ final class SalidaAudio: @unchecked Sendable {
             }
             guard let convertido = conversorVoz.convertir(caja.pcm), asegurarMotor() else { return }
             voz.volume = volumen
+            voz.pan = min(1, max(-1, lado))
             voz.scheduleBuffer(convertido, completionHandler: nil)
             if !voz.isPlaying { voz.play() }
         }
     }
 
-    func encolarTonoEnVoz(_ tipo: TipoTono, generacion g: Int, volumen: Float) {
+    func encolarTonoEnVoz(_ tipo: TipoTono, generacion g: Int, volumen: Float, lado: Float = 0) {
         guard let b = Self.crearTono(tipo, formato: formato) else { return }
-        encolarVoz(b, generacion: g, volumen: volumen)
+        encolarVoz(b, generacion: g, volumen: volumen, lado: lado)
     }
 
     /// Marca el final del anuncio: `alTerminar` se llama en el actor principal cuando terminó de sonar.

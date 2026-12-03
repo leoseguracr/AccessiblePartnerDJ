@@ -4,7 +4,7 @@ import ServiceManagement
 
 /// Secciones de la ventana principal.
 enum Seccion: String, CaseIterable, Identifiable, Hashable {
-    case enVivo, finPista, tempo, secciones, reloj
+    case enVivo, finPista, tempo, secciones, mezcla, reloj
     var id: String { rawValue }
 
     var titulo: String {
@@ -13,6 +13,7 @@ enum Seccion: String, CaseIterable, Identifiable, Hashable {
         case .finPista: return "Fin de pista"
         case .tempo: return "Tempo"
         case .secciones: return "Secciones y frases"
+        case .mezcla: return "Mezcla"
         case .reloj: return "Reloj MIDI"
         }
     }
@@ -23,6 +24,7 @@ enum Seccion: String, CaseIterable, Identifiable, Hashable {
         case .finPista: return "hourglass"
         case .tempo: return "metronome"
         case .secciones: return "music.note.list"
+        case .mezcla: return "slider.vertical.3"
         case .reloj: return "pianokeys"
         }
     }
@@ -72,6 +74,15 @@ final class ModeloApp {
     private(set) var discoPrincipal: Int?
     /// Estado del reloj MIDI y de Ableton Link, para la pantalla Reloj MIDI.
     private(set) var estadoReloj = EstadoReloj()
+    /// Equipos MIDI de los que se leen los faders (la Xone:96, por ejemplo).
+    private(set) var fuentesMIDI: [String] = []
+    private(set) var errorMIDI: String?
+    /// El fader que la app está aprendiendo: espera a que la persona lo mueva.
+    private(set) var aprendiendo: ObjetivoMezcla?
+    /// Valores de los controles MIDI para la pantalla (unas 4 veces por segundo).
+    private(set) var valoresMIDIVista: [ControlMIDI: Int] = [:]
+    /// Posición del crossfader de djay (0 lado A, 1 lado B), para la pantalla Mezcla.
+    private(set) var crossfaderDjayVista: Double?
 
     // MARK: Estado interno (se actualiza 30 veces por segundo)
     @ObservationIgnored private var discos: [EstadoDisco] = (1...4).map { EstadoDisco(numero: $0) }
@@ -81,6 +92,17 @@ final class ModeloApp {
     @ObservationIgnored private var secciones = VigilanteSecciones()
     @ObservationIgnored let atajos = AtajosGlobales()
     @ObservationIgnored private let reloj = MotorReloj()
+    @ObservationIgnored private let entradaMIDI = EntradaMIDI()
+    @ObservationIgnored private var aprendiz = AprendizMIDI()
+    @ObservationIgnored private var inicioAprendizaje = Date.distantPast
+    @ObservationIgnored private var valoresMIDI: [ControlMIDI: Int] = [:]
+    /// Último valor del crossfader de djay, tal como llega.
+    @ObservationIgnored private var crossfaderDjay: Double?
+    /// djay envía el crossfader de -1 a 1 (se sabe al ver un valor negativo).
+    @ObservationIgnored private var crossfaderBipolar = false
+    @ObservationIgnored private var mezcla = VigilanteMezcla()
+    @ObservationIgnored private var carga = VigilanteCarga()
+    @ObservationIgnored private var efectos = VigilanteEfectos()
     @ObservationIgnored private var atajosDjay: [AtajoMenu: String] = [:]
     /// Avisos de tempo que esperan un momento, por si otro disco cambia a la vez (la sincronización
     /// de djay mueve los dos): entonces se dicen juntos en un solo aviso.
@@ -133,6 +155,8 @@ final class ModeloApp {
                           Task { @MainActor in self?.equiposDisparados(orden) }
                       })
         estadoReloj = reloj.estado()
+        // La mezcladora externa solo se escucha en modo externo.
+        if ajustes.modoMezcla == .externo { entradaMIDI.iniciar() }
         let receptor = ReceptorOSC { [weak self] estado in self?.receptorCambio(estado) }
         self.receptor = receptor
         receptor.iniciar(puerto: UInt16(ajustes.puertoOSC))
@@ -153,6 +177,7 @@ final class ModeloApp {
         ciclo = nil
         atajos.quitarTodos()
         reloj.detener()
+        entradaMIDI.detener()
         anunciador.habilitado = false
         anunciador.callar()
         lectorInterfaz?.detener()
@@ -199,6 +224,8 @@ final class ModeloApp {
         case .callar: anunciador.callar()
         case .arrancarEquipos: arrancarODetenerEquipos()
         case .detenerEquipos: detenerEquiposYa()
+        case .cuadrar: decirCuadre()
+        case .decirMezcla: decirMezcla()
         }
     }
 
@@ -352,12 +379,19 @@ final class ModeloApp {
         if let lote = receptor?.recoger() {
             if !lote.valores.isEmpty {
                 for (direccion, valor) in lote.valores {
-                    DecodificadorDjay.aplicar(direccion: direccion, valor: valor, a: &discos)
+                    if let c = DecodificadorDjay.crossfader(direccion: direccion, valor: valor) {
+                        if c < -0.001 { crossfaderBipolar = true }
+                        crossfaderDjay = c
+                    } else {
+                        DecodificadorDjay.aplicar(direccion: direccion, valor: valor, a: &discos)
+                    }
                 }
             }
             contadorMensajes += lote.mensajes
             if let u = lote.ultimoPaquete { ultimoPaquete = u }
         }
+
+        leerMezcladora(ahora: ahora)
 
         let recibiendo = ultimoPaquete.map { ahora.timeIntervalSince($0) < 1.5 } ?? false
         if recibiendo, fuente != .osc {
@@ -384,6 +418,8 @@ final class ModeloApp {
 
         let nuevaFuente: FuenteDatos = recibiendo ? .osc : (lectorInterfaz != nil ? .interfaz : .ninguna)
         if nuevaFuente != fuente {
+            // Al volver la conexión, las canciones que ya estaban cargadas no son cargas nuevas.
+            if fuente == .osc { carga = VigilanteCarga() }
             fuente = nuevaFuente
             actualizarRespaldo()
         }
@@ -406,6 +442,18 @@ final class ModeloApp {
                 avisar(evento)
             }
             if discoPrincipal != secciones.principal { discoPrincipal = secciones.principal }
+            for alerta in mezcla.revisar(discos, principal: secciones.principal, ahora: ahora,
+                                         configuracion: ajustes.configuracionMezcla) {
+                avisar(alerta)
+            }
+            for n in carga.revisar(discos, ahora: ahora, discosVigilados: ajustes.discos) where ajustes.anunciarCarga {
+                avisarCarga(n)
+            }
+            for aviso in efectos.revisar(discos, configuracion: ajustes.configuracionEfectos) {
+                anunciador.decir(Anuncio(texto: "\(Formato.nombreDisco(aviso.disco)): \(aviso.texto).",
+                                         categoria: "efectos-\(aviso.disco)", prioridad: .informativa,
+                                         vence: ahora.addingTimeInterval(5), lado: lado(aviso.disco)))
+            }
         }
 
         // Tempo de respaldo del reloj MIDI (si no hay otras apps en Link): el del disco que más se oye.
@@ -417,6 +465,218 @@ final class ModeloApp {
             let r = reloj.estado()
             if r != estadoReloj { estadoReloj = r }
         }
+    }
+
+    // MARK: - Mezcladora externa (Xone:96)
+
+    /// Lee los faders de la mezcladora por MIDI y, si está aprendiendo, busca el que se movió.
+    private func leerMezcladora(ahora: Date) {
+        let lectura = entradaMIDI.recoger()
+        valoresMIDI = lectura.valores
+        if let objetivo = aprendiendo {
+            var elegido: ControlMIDI?
+            for m in lectura.movimientos {
+                if let c = aprendiz.recibir(m.control, valor: m.valor) { elegido = c; break }
+            }
+            if let control = elegido {
+                asignar(control, a: objetivo)
+            } else if ahora.timeIntervalSince(inicioAprendizaje) > 20 {
+                aprendiendo = nil
+                decirConsulta("No llegó ningún movimiento de la mezcladora. Revisa que esté conectada por USB.")
+            }
+        }
+        let posicionDjay = crossfaderDjay.map { MezcladoraExterna.posicionCrossfaderDjay($0, bipolar: crossfaderBipolar) }
+        MezcladoraExterna.aplicar(.init(modo: ajustes.modoMezcla, valores: valoresMIDI,
+                                        asignaciones: ajustes.mezclaAsignaciones, lados: ajustes.mezclaLados,
+                                        crossfaderDjay: posicionDjay, ladosDjay: ajustes.ladosDjay), a: &discos)
+        if vueltas % 8 == 0 {
+            if crossfaderDjayVista != posicionDjay { crossfaderDjayVista = posicionDjay }
+            if fuentesMIDI != lectura.fuentes { fuentesMIDI = lectura.fuentes }
+            if valoresMIDIVista != valoresMIDI { valoresMIDIVista = valoresMIDI }
+            if errorMIDI != lectura.error {
+                errorMIDI = lectura.error
+                if let error = lectura.error {
+                    anunciador.decir(Anuncio(texto: error, categoria: "error-midi", prioridad: .informativa))
+                }
+            }
+        }
+    }
+
+    /// Aplica el modo de mezcla (se llama al cambiarlo en la pantalla Mezcla): en modo externo
+    /// se escucha la mezcladora por MIDI; en modo interno no.
+    func aplicarModoMezcla() {
+        guard !Entorno.enPruebas else { return }
+        switch ajustes.modoMezcla {
+        case .externo:
+            entradaMIDI.iniciar()
+        case .interno:
+            aprendiendo = nil
+            entradaMIDI.detener()
+            valoresMIDI = [:]
+            valoresMIDIVista = [:]
+            fuentesMIDI = []
+            errorMIDI = nil
+        }
+    }
+
+    /// Texto de la posición del crossfader de djay.
+    var textoCrossfaderDjay: String {
+        guard let p = crossfaderDjayVista else { return "Todavía no llegó su posición; muévelo una vez." }
+        if p <= 0.03 { return "Del todo al lado A." }
+        if p >= 0.97 { return "Del todo al lado B." }
+        if abs(p - 0.5) <= 0.03 { return "Al centro." }
+        return "\(Int((p * 100).rounded())) por ciento hacia el lado B."
+    }
+
+    /// Empieza a aprender un fader: la persona lo mueve de punta a punta.
+    func aprender(_ objetivo: ObjetivoMezcla) {
+        guard ajustes.modoMezcla == .externo else { return }
+        aprendiz.reiniciar()
+        inicioAprendizaje = Date()
+        aprendiendo = objetivo
+        decirConsulta("Mueve el \(objetivo.titulo.lowercased()) de arriba abajo.")
+    }
+
+    func cancelarAprendizaje() {
+        guard aprendiendo != nil else { return }
+        aprendiendo = nil
+        decirConsulta("Aprendizaje cancelado.")
+    }
+
+    func olvidar(_ objetivo: ObjetivoMezcla) {
+        guard let control = ajustes.mezclaAsignaciones[objetivo] else { return }
+        ajustes.mezclaAsignaciones[objetivo] = nil
+        decirConsulta("\(objetivo.titulo) sin asignar.")
+        // Si ningún otro fader usa ese control, se olvida su valor.
+        if !ajustes.mezclaAsignaciones.values.contains(control) { entradaMIDI.olvidar(control) }
+    }
+
+    private func asignar(_ control: ControlMIDI, a objetivo: ObjetivoMezcla) {
+        aprendiendo = nil
+        // Un control mueve un solo fader: si ya estaba asignado a otro, deja de estarlo.
+        var asignaciones = ajustes.mezclaAsignaciones
+        let quitados = asignaciones.filter { $0.value == control && $0.key != objetivo }.map(\.key)
+        for otro in quitados { asignaciones[otro] = nil }
+        asignaciones[objetivo] = control
+        ajustes.mezclaAsignaciones = asignaciones
+        var texto = "Listo: \(objetivo.titulo.lowercased()) aprendido."
+        // No se quita en silencio lo que la persona ya había asignado.
+        if !quitados.isEmpty {
+            texto += " Ese control era el " + Formato.lista(quitados.map { $0.titulo.lowercased() }) + ", que queda sin asignar."
+        }
+        decirConsulta(texto)
+    }
+
+    /// Posición del fader de la mezcladora para la pantalla Mezcla.
+    func textoFader(_ objetivo: ObjetivoMezcla) -> String {
+        if aprendiendo == objetivo { return "Esperando que lo muevas" }
+        guard let control = ajustes.mezclaAsignaciones[objetivo] else { return "Sin asignar" }
+        guard let v = valoresMIDIVista[control] else { return "Asignado; todavía no se movió" }
+        return "\(Int((MezcladoraExterna.posicion(v) * 100).rounded())) por ciento"
+    }
+
+    func descripcionControl(_ objetivo: ObjetivoMezcla) -> String? {
+        ajustes.mezclaAsignaciones[objetivo]?.descripcion
+    }
+
+    // MARK: - Ayudas de mezcla
+
+    /// Lado de la voz para un disco: los impares a la izquierda y los pares a la derecha.
+    private func lado(_ disco: Int) -> Float {
+        guard ajustes.avisosPorLado else { return 0 }
+        return disco % 2 == 1 ? -0.8 : 0.8
+    }
+
+    private func avisar(_ alerta: VigilanteMezcla.Alerta) {
+        let texto = VigilanteMezcla.texto(alerta)
+        switch alerta {
+        case .silencio:
+            anunciador.decir(Anuncio(texto: texto, tono: .desconectado, categoria: "silencio", prioridad: .finPista,
+                                     vence: Date().addingTimeInterval(4)))
+        case .saturacion(let n):
+            anunciador.decir(Anuncio(texto: texto, categoria: "saturacion-\(n)", prioridad: .tempo,
+                                     vence: Date().addingTimeInterval(4), lado: lado(n)))
+        case .sinRelevo(let n, _):
+            anunciador.decir(Anuncio(texto: texto, categoria: "relevo-\(n)", prioridad: .finPista, lado: lado(n)))
+        }
+    }
+
+    private func avisarCarga(_ n: Int) {
+        guard let d = discos.first(where: { $0.numero == n }) else { return }
+        let referencia = discoDeReferencia().flatMap { $0.numero == n ? nil : $0 }
+        let texto = VigilanteCarga.texto(d, referencia: referencia, compatibilidad: ajustes.cargaCompatibilidad)
+        anunciador.decir(Anuncio(texto: texto, categoria: "carga-\(n)", prioridad: .seccion, lado: lado(n)))
+    }
+
+    /// Dice si el disco que se prepara está cuadrado con el que más se oye.
+    func decirCuadre() {
+        guard fuente == .osc else {
+            decirConsulta(sinDatosTexto(nadaCargado: "No hay canciones cargadas."))
+            return
+        }
+        guard let principal = discoDeReferencia() else {
+            decirConsulta("Nada suena.")
+            return
+        }
+        let otros = discos.filter { $0.sonando && $0.numero != principal.numero && ajustes.discos.contains($0.numero) }
+        guard !otros.isEmpty else {
+            decirConsulta("Solo suena el \(Formato.nombreDisco(principal.numero)). Pon a sonar el disco que vas a mezclar.")
+            return
+        }
+        let textos = otros.compactMap { o in
+            Cuadre.comparar(entrante: o, principal: principal)
+                .map { Cuadre.texto($0, entrante: o.numero, principal: principal.numero) }
+        }
+        decirConsulta(textos.isEmpty ? "djay todavía no envió el compás de los discos." : textos.joined(separator: " "))
+    }
+
+    /// Dice qué discos se oyen en la mezcla y cuáles suenan con el fader abajo.
+    func decirMezcla() {
+        let vigilados = discos.filter { ajustes.discos.contains($0.numero) }
+        let sonando = vigilados.filter(\.sonando)
+        guard !sonando.isEmpty else {
+            decirConsulta(conectado ? "Nada suena." : sinDatosTexto(nadaCargado: "Nada suena."))
+            return
+        }
+        decirConsulta(Self.textoMezcla(sonando: sonando, modo: ajustes.modoMezcla,
+                                       asignaciones: ajustes.mezclaAsignaciones))
+    }
+
+    /// Qué se oye en la mezcla. En modo externo, un disco cuyo fader no se conoce no se da por
+    /// abierto ni por cerrado: se dice qué falta para saberlo. Es lógica pura.
+    nonisolated static func textoMezcla(sonando: [EstadoDisco], modo: ModoMezcla,
+                                        asignaciones: [ObjetivoMezcla: ControlMIDI]) -> String {
+        let desconocidos = modo == .externo
+            ? sonando.filter { $0.faderConocido == nil && $0.gananciaCrossfader > 0.03 } : []
+        let conocidos = sonando.filter { d in !desconocidos.contains { $0.numero == d.numero } }
+        let seOyen = conocidos.filter(\.abiertoEnMezcla).map { Formato.nombreDisco($0.numero) }
+        let cerrados = conocidos.filter { !$0.abiertoEnMezcla && !$0.cortadoPorCrossfader }.map { Formato.nombreDisco($0.numero) }
+        let cortados = conocidos.filter(\.cortadoPorCrossfader).map { Formato.nombreDisco($0.numero) }
+        var partes: [String] = []
+        if !seOyen.isEmpty {
+            partes.append("Se oye \(Formato.lista(seOyen))")
+        } else if desconocidos.isEmpty {
+            partes.append("No se oye ningún disco")
+        }
+        if !cerrados.isEmpty {
+            partes.append(cerrados.count == 1 ? "\(cerrados[0]) suena con el fader abajo"
+                                              : "\(Formato.lista(cerrados)) suenan con el fader abajo")
+        }
+        if !cortados.isEmpty {
+            partes.append(cortados.count == 1 ? "El crossfader corta el \(cortados[0])"
+                                              : "El crossfader corta \(Formato.lista(cortados))")
+        }
+        let sinAsignar = desconocidos.filter { d in ObjetivoMezcla.fader(d.numero).flatMap { asignaciones[$0] } == nil }
+        let sinMover = desconocidos.filter { d in !sinAsignar.contains { $0.numero == d.numero } }
+        if !sinAsignar.isEmpty {
+            let nombres = Formato.lista(sinAsignar.map { Formato.nombreDisco($0.numero) })
+            partes.append("No sé dónde está el fader de \(nombres): falta aprenderlo en la mezcladora")
+        }
+        if !sinMover.isEmpty {
+            let nombres = Formato.lista(sinMover.map { Formato.nombreDisco($0.numero) })
+            partes.append("No sé dónde está el fader de \(nombres): muévelo una vez")
+        }
+        return partes.joined(separator: ". ") + "."
     }
 
     // MARK: - Reloj MIDI
@@ -542,6 +802,8 @@ final class ModeloApp {
             guard let i = discos.firstIndex(where: { $0.numero == n }) else { continue }
             d.completar(&discos[i])
         }
+        // Lo leído de la pantalla son canciones que ya estaban cargadas: no se anuncian como nuevas.
+        carga.absorber(discos)
         if !datos.isEmpty { discosVista = discos }
     }
 
@@ -550,7 +812,7 @@ final class ModeloApp {
         let conVoz = ajustes.vozActiva
         let conTono = ajustes.tonoActivo || !conVoz
         anunciador.decir(Anuncio(texto: conVoz ? texto : nil, tono: conTono ? .finPista : nil,
-                                 categoria: "fin-\(aviso.disco)", prioridad: .finPista))
+                                 categoria: "fin-\(aviso.disco)", prioridad: .finPista, lado: lado(aviso.disco)))
     }
 
     private func avisar(_ evento: VigilanteSecciones.Evento) {
@@ -563,7 +825,7 @@ final class ModeloApp {
                                              incluirDisco: ajustes.seccionesDiscos == .todos,
                                              decirSiguiente: ajustes.seccionesSiguiente)
             anunciador.decir(Anuncio(texto: texto, categoria: "seccion-\(disco)", prioridad: .seccion,
-                                     vence: Date().addingTimeInterval(4)))
+                                     vence: Date().addingTimeInterval(4), lado: lado(disco)))
         case .frase:
             anunciador.tono(.frase)
         case .cuenta(_, let tiempo):
@@ -589,7 +851,7 @@ final class ModeloApp {
             for d in grupo { anunciador.quitarPendiente(categoria: "tempo-\(d.numero)") }
             anunciador.decir(Anuncio(texto: texto, tono: ajustes.tempoTono ? .tempo : nil,
                                      categoria: "tempo-" + grupo.map { String($0.numero) }.joined(separator: "-"),
-                                     prioridad: .tempo))
+                                     prioridad: .tempo, lado: grupo.count == 1 ? lado(grupo[0].numero) : 0))
         }
     }
 

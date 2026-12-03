@@ -177,9 +177,66 @@ Prueba decisiva con djay real, con la app compilada con Thread Sanitizer:
 - El mismo escenario con Address y Undefined Behavior Sanitizer: djay siguió en 140 BPM, arranque en el tiempo de Link 12,002, bombos de 0,6 a 0,9 ms; sin informes; la app se cerró en 0,3 s.
 - Versión Release instalada, sin advertencias y sin informes de cierre en DiagnosticReports. Con djay en Link, la app entró a la sesión y el Disco 1 siguió en 140 BPM. Repaso con VoiceOver de Reloj MIDI con el tabulador: cada control se anuncia con su nombre y valor, como antes.
 
+## Etapa 4: ayudas de mezcla y faders de la Xone:96 (3 de diciembre de 2026)
+
+Qué se agregó:
+
+- Pantalla Mezcla. La app lee por MIDI los faders de los canales 1 a 4 y el crossfader de una mezcladora externa, como la Xone:96, con aprendizaje: se pulsa "Aprender", se mueve el fader y queda asignado cuando recorre al menos 24 pasos de 127. Un fader que solo tiembla no cuenta. El lado del crossfader de cada disco se elige en la app, porque los interruptores de la Xone no mandan MIDI.
+- Alertas: silencio en la pista, saturación de un disco que se oye y pista que termina sin otro disco listo.
+- Aviso al cargar una canción, con tempo, tonalidad, Camelot y si combina con el disco que más se oye.
+- Avisos de loops, efectos y Neural Mix, ayuda para cuadrar (diferencia de tempo y desfase en milisegundos) y "qué se oye en la mezcla". Atajos globales F y M.
+- Opción para que la voz de los discos 1 y 3 suene por la izquierda y la de los discos 2 y 4 por la derecha.
+
+Estabilidad:
+
+- La entrada MIDI recibe en el hilo de CoreMIDI y solo toca un estado protegido por candado; conectar y desconectar equipos va en su propia cola. Solo se escuchan equipos de hardware (no el controlador IAC). Como mucho se guardan 512 movimientos entre lecturas.
+- Asignar un control que ya era de otro fader lo quita del otro y lo dice; nada se descarta en silencio.
+- Dos fallos encontrados en el primer recorrido y corregidos: las canciones que djay ya tenía cargadas al abrir la app se anunciaban como cargas nuevas, y esos avisos largos retrasaban los que la persona pedía. Ahora las canciones conocidas al arrancar se absorben sin anunciar.
+- El umbral de saturación quedó por encima de 0 dB, para que una canción masterizada a -0,1 dB no lo dispare.
+- 21 pruebas nuevas. 92 pruebas correctas, Swift 6 sin advertencias.
+
+Recorrido con djay simulado por OSC y una Xone:96 simulada por MIDI:
+
+- Conectar y desconectar la mezcladora en caliente; aprender los faders 1, 2 y 3; reasignar un control con aviso; olvidar un fader.
+- Alerta de silencio con los dos faders abajo; cuadre ("mismo tempo, adelantado 48 milisegundos"); qué se oye; aviso de carga con Camelot ("No combina con el Disco 1"); "Echo activado" y "sin voces".
+- Con Thread Sanitizer: sin informes, la app se cerró en 2,3 s. Con Address y Undefined Behavior Sanitizer: los mismos avisos, sin informes, cierre en 0,4 s.
+- Versión Release instalada sin advertencias. Sin informes de cierre en DiagnosticReports.
+
+## Etapa 4: modos interno y externo (3 de diciembre de 2026)
+
+A pedido de Leo, la etapa 4 funciona en los dos modos de djay:
+
+- Modo interno (djay mezcla, con o sin controladora): cuentan el fader de djay y su crossfader, que antes no se leía (`/djay/mixer/crossfader`). El lado de cada disco se elige en la app porque djay no lo envía. Por omisión ningún disco tiene lado, así el crossfader no cierra nada hasta que la persona lo configure. La app no escucha la mezcladora por MIDI en este modo.
+- Modo externo (Xone:96, Pioneer DJM): cuentan los faders y el crossfader de la mezcladora. El fader y el crossfader de djay no cuentan. Un fader sin asignar o sin mover queda desconocido: no se da por cerrado (no hay avisos de silencio falsos) y "qué se oye" dice qué falta.
+- La entrada MIDI se abre y se cierra al cambiar de modo, sin reiniciar la app.
+- Ahora el aviso de silencio y "qué se oye" dicen la causa real: el fader abajo o el crossfader que corta el disco.
+- djay podría enviar el crossfader de 0 a 1 o de -1 a 1. La app supone 0 a 1 y se corrige sola si llega un valor negativo. Comprobado después con djay real: de 0 a 1.
+- 99 pruebas correctas, Swift 6 sin advertencias.
+- Recorrido nuevo del modo interno con djay simulado y una Xone simulada conectada. La app no la escuchó y siguió el fader y el crossfader de djay: "El crossfader corta el Disco 2", "Se oye Disco 1 y Disco 2" con el crossfader al centro, y el aviso de silencio con su causa. El recorrido del modo externo se repitió completo.
+- Los dos recorridos con Thread Sanitizer y con Address y Undefined Behavior Sanitizer: sin informes. La app se cerró en 2,3 s y 0,4 s.
+- Versión Release instalada sin advertencias. Sin informes de cierre en DiagnosticReports. Se quitó de los ajustes de Leo la asignación de faders que dejaron las pruebas.
+
+## Etapa 4 con djay real y VoiceOver (3 de diciembre de 2026)
+
+Con autorización de Leo para mandar teclas y tomar el foco durante esta prueba.
+
+- Regresión con VoiceOver de la pantalla Mezcla en los dos modos. El menú se lee "Interno: en djay, con o sin controladora, Dónde se hace la mezcla, botón emergente" con su ayuda; las opciones se leen con flechas; Escape cierra sin cambiar y Retorno elige; las secciones cambian al cambiar de modo. VO más flechas lee el estado de los faders, los equipos, los encabezados y los pies.
+- Pantallas ya aprobadas sin cambios: En vivo, Fin de pista, Tempo, Secciones y Reloj MIDI. La barra lateral con flechas, lenta y rápida (cinco flechas seguidas terminan en "En vivo"). Ajustes con su barra lateral y la lista de atajos; Comando + W cierra Ajustes. Comando + Q cerró la app al instante.
+- Recorrido encadenado con djay real en modo interno: "Se oye Disco 1 y Disco 2"; "Se oye Disco 1. El crossfader corta el Disco 2."; "Disco 2 contra el Disco 1: mismo tempo, en fase."; "Silencio: el Disco 1 suena con el fader abajo y el crossfader corta el Disco 2."; "Disco 1: loop de 4 tiempos." y "loop quitado"; "Disco 1: solo voces." y "sin solo de voces".
+- Corregido con lo que mostró djay real:
+  - Avisos de saturación falsos, porque el medidor se mide antes del fader y las canciones normales pasan de 0 dB a ratos. Regla nueva: al menos 60 de cada 100 lecturas sobre 0 dB en una ventana de 2 segundos, con 15 segundos de pausa entre avisos. Sin avisos falsos en unos 100 segundos con dos discos sonando.
+  - El primer cambio de Neural Mix y de efectos no se anunciaba. Ya se anuncia.
+  - El loop se anunciaba sin largo, porque `beats` llega tarde. Ahora el largo sale de la entrada, la salida y el tempo.
+  - El crossfader de djay va de 0 a 1: comprobado.
+- Incidente: durante la prueba djay devolvió el tempo del Disco 2 de 140 BPM (más 1,4 por ciento) a 138 BPM (pitch en cero). No lo hizo la app: solo escribe el tempo de Link cuando no hay otros equipos en Link. Un paso de tempo por Accesibilidad sube 1,2 por ciento, así que no se pudo dejar exacto en 140 y quedó en 138.
+- 102 pruebas correctas, Swift 6 sin advertencias. Los recorridos simulados de los dos modos, con Thread Sanitizer y con Address y Undefined Behavior Sanitizer, dieron todos los avisos esperados y ningún informe. Sin informes de cierre en DiagnosticReports.
+- Se devolvieron los ajustes de Leo: se borraron el modo y los lados del crossfader que dejaron las pruebas, y la app quedó abierta en segundo plano.
+
 ## Pendiente de comprobar
 
 - Que los títulos con acentos de djay real se lean bien (las dos canciones cargadas no tenían acentos).
 - Desconectar los audífonos de monitor mientras suena un aviso.
 - Escuchar las pronunciaciones de las secciones y ajustar las que no suenen bien.
 - Etapa 3: que Leo acepte el permiso de red local, si macOS se lo pide.
+- Etapa 4 con djay real: los efectos del panel de efectos (los Instant FX no mandan OSC).
+- Etapa 4 con la Xone:96 real: medir sus mensajes y aprender sus faders.

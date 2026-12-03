@@ -33,6 +33,7 @@ struct VentanaPrincipal: View {
             case .finPista: VistaFinPista()
             case .tempo: VistaTempo()
             case .secciones: VistaSecciones()
+            case .mezcla: VistaMezcla()
             case .reloj: VistaReloj()
             }
         }

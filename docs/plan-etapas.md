@@ -45,11 +45,16 @@ Decidido con Leo el 2 de diciembre de 2026: general, no solo para la RD-6.
 
 ## Etapa 4: ayudas de mezcla
 
-- Al cargar una canción: título, artista, BPM, tonalidad, duración y compatibilidad de tonalidad con el disco que suena.
-- Ayuda para cuadrar a oído: tono que indica si el disco entrante va adelantado o atrasado.
-- Alertas de la mezcladora: saturación, disco que suena con el fader abajo, pista por terminar sin otro disco listo.
-- Efectos, loops y Neural Mix anunciados.
-- Avisos por lado: Disco 1 a la izquierda, Disco 2 a la derecha (opcional).
+La app funciona en los dos modos de djay, que se eligen en la pantalla Mezcla. Los mensajes de djay están en docs/osc-djay.md.
+
+- Modo interno: djay hace la mezcla, con o sin controladora MIDI. Los faders de djay (o los de la controladora conectada a djay) llegan por OSC y no hay que aprender nada. djay envía la posición de su crossfader pero no a qué lado está asignado cada disco, así que el lado se elige en la app. En este modo la app no escucha ninguna mezcladora por MIDI.
+- Modo externo: cada disco de djay sale por su propio canal de una mezcladora, como la Xone:96 de Leo o una Pioneer DJM, y los faders de djay quedan arriba y no cuentan. La app aprende cada fader de la mezcladora por MIDI: se pulsa Aprender, se mueve el fader y queda guardado. En la Xone:96 solo mandan MIDI los faders de los canales 1 a 4 y el crossfader; los faders A y B son analógicos y los interruptores de asignación del crossfader no mandan MIDI, así que el lado de cada disco se elige en la app. La mezcladora no avisa dónde está un fader hasta que se mueve: mientras tanto, la app no da ese disco por cerrado y, al preguntar qué se oye, dice qué falta. Lo que no está documentado de la Xone se medirá cuando Leo la tenga.
+- Todas las ayudas se pueden activar o desactivar en la pantalla Mezcla; las que se piden con atajo se pueden dejar sin atajo en Ajustes.
+- Al cargar una canción: título, artista, tempo, tonalidad, duración y si la tonalidad combina con el disco que más se oye (rueda de Camelot).
+- Alertas de mezcla: silencio en la pista (hay discos sonando pero ninguno se oye por los faders o el crossfader, y se dice cuál de los dos), saturación de un disco y pista por terminar sin otro disco listo.
+- Ayuda para cuadrar: un atajo dice si el disco que se prepara va adelantado o atrasado respecto al que más se oye, en milisegundos, y la diferencia de tempo.
+- Efectos, loops y Neural Mix anunciados al cambiar.
+- Avisos por lado (opcional): la voz de los discos 1 y 3 por la izquierda, la de los discos 2 y 4 por la derecha.
 
 ## Etapa 5: luces
 

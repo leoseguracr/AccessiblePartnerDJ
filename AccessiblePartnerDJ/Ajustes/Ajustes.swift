@@ -96,6 +96,33 @@ final class Ajustes {
     /// Milisegundos que se adelanta el reloj (negativo: se atrasa), para compensar la latencia.
     var relojAdelantoMs: Int { didSet { d.set(relojAdelantoMs, forKey: K.relojAdelantoMs) } }
 
+    // MARK: Mezcla
+    /// Si la mezcla se hace en djay o en una mezcladora externa.
+    var modoMezcla: ModoMezcla { didSet { d.set(modoMezcla.rawValue, forKey: K.modoMezcla) } }
+    /// Lado del crossfader de djay de cada disco (djay no lo envía por OSC).
+    var ladosDjay: [Int: LadoCrossfader] {
+        didSet { d.set(Dictionary(uniqueKeysWithValues: ladosDjay.map { (String($0.key), $0.value.rawValue) }), forKey: K.ladosDjay) }
+    }
+    /// Control MIDI de cada fader de la mezcladora externa.
+    var mezclaAsignaciones: [ObjetivoMezcla: ControlMIDI] {
+        didSet { d.set(Dictionary(uniqueKeysWithValues: mezclaAsignaciones.map { ($0.key.rawValue, $0.value.codificado) }), forKey: K.mezclaAsignaciones) }
+    }
+    /// Lado del crossfader de la mezcladora externa de cada disco.
+    var mezclaLados: [Int: LadoCrossfader] {
+        didSet { d.set(Dictionary(uniqueKeysWithValues: mezclaLados.map { (String($0.key), $0.value.rawValue) }), forKey: K.mezclaLados) }
+    }
+    var alertaSilencio: Bool { didSet { d.set(alertaSilencio, forKey: K.alertaSilencio) } }
+    var alertaSaturacion: Bool { didSet { d.set(alertaSaturacion, forKey: K.alertaSaturacion) } }
+    var alertaRelevo: Bool { didSet { d.set(alertaRelevo, forKey: K.alertaRelevo) } }
+    var segundosRelevo: Int { didSet { d.set(segundosRelevo, forKey: K.segundosRelevo) } }
+    var anunciarCarga: Bool { didSet { d.set(anunciarCarga, forKey: K.anunciarCarga) } }
+    var cargaCompatibilidad: Bool { didSet { d.set(cargaCompatibilidad, forKey: K.cargaCompatibilidad) } }
+    var anunciarLoops: Bool { didSet { d.set(anunciarLoops, forKey: K.anunciarLoops) } }
+    var anunciarEfectos: Bool { didSet { d.set(anunciarEfectos, forKey: K.anunciarEfectos) } }
+    var anunciarNeural: Bool { didSet { d.set(anunciarNeural, forKey: K.anunciarNeural) } }
+    /// La voz de los discos 1 y 3 por la izquierda, la de los discos 2 y 4 por la derecha.
+    var avisosPorLado: Bool { didSet { d.set(avisosPorLado, forKey: K.avisosPorLado) } }
+
     // MARK: Atajos globales
     var atajosActivos: Bool { didSet { d.set(atajosActivos, forKey: K.atajosActivos) } }
     var atajosModificadores: ModificadoresAtajo { didSet { d.set(atajosModificadores.rawValue, forKey: K.atajosModificadores) } }
@@ -141,12 +168,27 @@ final class Ajustes {
         static let relojLink = "relojLink"
         static let relojMomento = "relojMomento"
         static let relojAdelantoMs = "relojAdelantoMs"
+        static let modoMezcla = "modoMezcla"
+        static let ladosDjay = "ladosDjay"
+        static let mezclaAsignaciones = "mezclaAsignaciones"
+        static let mezclaLados = "mezclaLados"
+        static let alertaSilencio = "alertaSilencio"
+        static let alertaSaturacion = "alertaSaturacion"
+        static let alertaRelevo = "alertaRelevo"
+        static let segundosRelevo = "segundosRelevo"
+        static let anunciarCarga = "anunciarCarga"
+        static let cargaCompatibilidad = "cargaCompatibilidad"
+        static let anunciarLoops = "anunciarLoops"
+        static let anunciarEfectos = "anunciarEfectos"
+        static let anunciarNeural = "anunciarNeural"
+        static let avisosPorLado = "avisosPorLado"
         static let atajosActivos = "atajosActivos"
         static let atajosModificadores = "atajosModificadores"
         static let atajosTeclas = "atajosTeclas"
     }
 
     static let opcionesEspera: [Double] = [0.5, 0.8, 1.2, 2.0]
+    static let opcionesRelevo = [30, 45, 60, 90, 120]
     /// De −100 a 100 milisegundos, de 5 en 5.
     static let opcionesAdelanto = Array(stride(from: -100, through: 100, by: 5))
 
@@ -187,6 +229,16 @@ final class Ajustes {
             K.relojLink: true,
             K.relojMomento: MomentoDisparo.frase.rawValue,
             K.relojAdelantoMs: 0,
+            K.alertaSilencio: true,
+            K.alertaSaturacion: true,
+            K.alertaRelevo: true,
+            K.segundosRelevo: 45,
+            K.anunciarCarga: true,
+            K.cargaCompatibilidad: true,
+            K.anunciarLoops: true,
+            K.anunciarEfectos: true,
+            K.anunciarNeural: true,
+            K.avisosPorLado: false,
             K.atajosActivos: true,
             K.atajosModificadores: ModificadoresAtajo.opcionMayusculasComando.rawValue
         ])
@@ -231,6 +283,27 @@ final class Ajustes {
         relojMomento = MomentoDisparo(rawValue: d.string(forKey: K.relojMomento) ?? "") ?? .frase
         let adelanto = d.integer(forKey: K.relojAdelantoMs)
         relojAdelantoMs = Ajustes.opcionesAdelanto.contains(adelanto) ? adelanto : 0
+        modoMezcla = ModoMezcla(rawValue: d.string(forKey: K.modoMezcla) ?? "") ?? .interno
+        ladosDjay = Self.leerLados(d.dictionary(forKey: K.ladosDjay))
+        var asignaciones: [ObjetivoMezcla: ControlMIDI] = [:]
+        for (clave, valor) in (d.dictionary(forKey: K.mezclaAsignaciones) as? [String: String]) ?? [:] {
+            if let objetivo = ObjetivoMezcla(rawValue: clave), let control = ControlMIDI(codificado: valor) {
+                asignaciones[objetivo] = control
+            }
+        }
+        mezclaAsignaciones = asignaciones
+        mezclaLados = Self.leerLados(d.dictionary(forKey: K.mezclaLados))
+        alertaSilencio = d.bool(forKey: K.alertaSilencio)
+        alertaSaturacion = d.bool(forKey: K.alertaSaturacion)
+        alertaRelevo = d.bool(forKey: K.alertaRelevo)
+        let relevo = d.integer(forKey: K.segundosRelevo)
+        segundosRelevo = Self.opcionesRelevo.contains(relevo) ? relevo : 45
+        anunciarCarga = d.bool(forKey: K.anunciarCarga)
+        cargaCompatibilidad = d.bool(forKey: K.cargaCompatibilidad)
+        anunciarLoops = d.bool(forKey: K.anunciarLoops)
+        anunciarEfectos = d.bool(forKey: K.anunciarEfectos)
+        anunciarNeural = d.bool(forKey: K.anunciarNeural)
+        avisosPorLado = d.bool(forKey: K.avisosPorLado)
         atajosActivos = d.bool(forKey: K.atajosActivos)
         atajosModificadores = ModificadoresAtajo(rawValue: d.string(forKey: K.atajosModificadores) ?? "") ?? .opcionMayusculasComando
         let guardadas = (d.dictionary(forKey: K.atajosTeclas) as? [String: String]) ?? [:]
@@ -256,6 +329,15 @@ final class Ajustes {
         .init(activo: tempoActivo, espera: tempoEspera, cambioMinimo: tempoDecimales == 2 ? 0.01 : 0.05, discos: discos)
     }
 
+    var configuracionMezcla: VigilanteMezcla.Configuracion {
+        .init(silencio: alertaSilencio, saturacion: alertaSaturacion, relevo: alertaRelevo,
+              segundosRelevo: segundosRelevo, discos: discos)
+    }
+
+    var configuracionEfectos: VigilanteEfectos.Configuracion {
+        .init(loops: anunciarLoops, efectos: anunciarEfectos, neural: anunciarNeural, discos: discos)
+    }
+
     var opcionesTempo: Formato.OpcionesTempo {
         .init(decimales: tempoDecimales, incluirPitch: tempoIncluirPitch, comparar: tempoComparar)
     }
@@ -278,5 +360,16 @@ final class Ajustes {
            let lista = viejo.array(forKey: "enabledDecks") as? [Int], !lista.isEmpty {
             d.set(lista, forKey: K.discos)
         }
+    }
+}
+
+extension Ajustes {
+    /// Lee los lados del crossfader guardados («1»: «a»...); descarta lo que no se entienda.
+    static func leerLados(_ guardado: [String: Any]?) -> [Int: LadoCrossfader] {
+        var lados: [Int: LadoCrossfader] = [:]
+        for (clave, valor) in (guardado as? [String: String]) ?? [:] {
+            if let n = Int(clave), (1...4).contains(n), let lado = LadoCrossfader(rawValue: valor) { lados[n] = lado }
+        }
+        return lados
     }
 }

@@ -6,6 +6,15 @@ enum Formato {
 
     static func nombreDisco(_ n: Int) -> String { "Disco \(n)" }
 
+    /// «a», «a y b», «a, b y c».
+    static func lista(_ elementos: [String]) -> String {
+        switch elementos.count {
+        case 0: return ""
+        case 1: return elementos[0]
+        default: return elementos.dropLast().joined(separator: ", ") + " y " + (elementos.last ?? "")
+        }
+    }
+
     /// Los avisos son en español: los decimales llevan coma aunque el sistema esté en otro idioma
     /// (con el Mac en inglés salía "140.6 BPM", y la voz en español lo leía distinto).
     static func numero(_ x: Double, decimales: Int) -> String {

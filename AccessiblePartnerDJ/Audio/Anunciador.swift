@@ -22,6 +22,8 @@ struct Anuncio: Sendable, Equatable {
     /// Si llega a esta hora sin haber empezado a sonar, ya no vale y se descarta
     /// (un cambio de sección dicho ocho segundos tarde confunde más de lo que ayuda).
     var vence: Date? = nil
+    /// De −1 (izquierda) a 1 (derecha); 0 es al centro.
+    var lado: Float = 0
 }
 
 /// Ordena y dice los avisos: uno a la vez, los más importantes primero, y sin repetir
@@ -114,7 +116,7 @@ final class Anunciador {
         let salida = self.salida
 
         if let tono = anuncio.tono {
-            salida.encolarTonoEnVoz(tono, generacion: g, volumen: volumen)
+            salida.encolarTonoEnVoz(tono, generacion: g, volumen: volumen, lado: anuncio.lado)
         }
 
         let alTerminar: @MainActor @Sendable () -> Void = { [weak self] in self?.termino(g) }
@@ -129,7 +131,7 @@ final class Anunciador {
                 if pcm.frameLength == 0 {
                     salida.cerrarVoz(generacion: g, alTerminar: alTerminar)
                 } else {
-                    salida.encolarVoz(pcm, generacion: g, volumen: volumen)
+                    salida.encolarVoz(pcm, generacion: g, volumen: volumen, lado: anuncio.lado)
                 }
             }
         } else {
