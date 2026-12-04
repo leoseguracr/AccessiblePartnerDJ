@@ -54,3 +54,16 @@ Mezcladora interna de djay:
 - Neural Mix: las partes llegan en minúsculas y en inglés: `vocals`, `drums`, `bass` y `harmonic`. Cada una manda `audibleVolume`, `solo` y `mute`.
 - Los botones de Instant FX no mandan OSC.
 - Efectos del panel (`fx/M/...`): al encender o apagar uno llega solo `fx/M/active`, como número decimal (1 o 0). En la prueba no llegó `type`, así que la app no supo el nombre y dijo el número («Disco 1: efecto 1 activado»). Falta ver si djay manda `type` al elegir otro efecto: el selector de efectos no se pudo manejar por Accesibilidad.
+
+## djay Pro 6.0.2: numeración de compases (4 de diciembre de 2026)
+
+djay 6.0.2 trae el ajuste Apariencia, Ondas, Numeración de compases, con las opciones «Por sección» (la de fábrica) y «Continua». Se guarda en `DJWaveformBarNumbersBySection`.
+
+Prueba con djay real, Disco 1 sonando, capturando el OSC en el puerto 10000:
+
+- Con «Por sección», la pantalla de djay vuelve a numerar desde 1 en cada sección, pero `playback/bar` siguió continuo: la sección Buildup empezó en el compás 49 y el OSC siguió en 49, 50, 51.
+- Con «Continua», `playback/bar` también continuo (61 a 69).
+
+Conclusión: el ajuste solo cambia lo que se ve en la forma de onda. No afecta las frases, la cuenta regresiva, el arranque del reloj MIDI ni las luces de la app. djay quedó otra vez en «Por sección».
+
+Visto también en esa prueba: con el disco en pausa, djay siguió mandando `playback/time` y `bar` con el valor fijo de la posición, y con 0 en los discos sin reproducir desde que se abrió djay. La app ya distingue si un disco suena por el avance de la posición, así que no le afecta.
