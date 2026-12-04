@@ -54,12 +54,12 @@ private struct EstadoConexionPie: View {
             Image(systemName: modelo.conectado ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
                 .foregroundStyle(modelo.conectado ? Color.green : Color.orange)
                 .accessibilityHidden(true)
-            Text(modelo.conectado ? "Conectado con djay" : "Sin conexión con djay")
+            Text(modelo.conectado ? String(localized: "Conectado con djay") : String(localized: "Sin conexión con djay"))
                 .font(.callout)
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(modelo.conectado ? "Conectado con djay" : "Sin conexión con djay")
+        .accessibilityLabel(modelo.conectado ? String(localized: "Conectado con djay") : String(localized: "Sin conexión con djay"))
     }
 }

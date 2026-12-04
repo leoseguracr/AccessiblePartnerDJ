@@ -28,12 +28,12 @@ final class SalidaMIDILuces: @unchecked Sendable {
             guard !abierta else { return }
             var c = MIDIClientRef()
             let e1 = MIDIClientCreateWithBlock("Accessible Partner DJ, luces" as CFString, &c) { _ in }
-            guard e1 == noErr else { fallo("No se pudo abrir CoreMIDI para las luces (error \(e1))."); return }
+            guard e1 == noErr else { fallo(String(localized: "No se pudo abrir CoreMIDI para las luces (error \(e1)).")); return }
             var f = MIDIEndpointRef()
             let e2 = MIDISourceCreateWithProtocol(c, Self.nombrePuerto as CFString, ._1_0, &f)
             guard e2 == noErr else {
                 MIDIClientDispose(c)
-                fallo("No se pudo crear el puerto MIDI de las luces (error \(e2)).")
+                fallo(String(localized: "No se pudo crear el puerto MIDI de las luces (error \(e2))."))
                 return
             }
             cliente = c

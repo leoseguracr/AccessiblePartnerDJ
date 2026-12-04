@@ -9,14 +9,14 @@ enum Seccion: String, CaseIterable, Identifiable, Hashable {
 
     var titulo: String {
         switch self {
-        case .enVivo: return "En vivo"
-        case .finPista: return "Fin de pista"
-        case .tempo: return "Tempo"
-        case .secciones: return "Secciones y frases"
-        case .mezcla: return "Mezcla"
-        case .reloj: return "Reloj MIDI"
-        case .luces: return "Luces"
-        case .set: return "Set"
+        case .enVivo: return String(localized: "En vivo")
+        case .finPista: return String(localized: "Fin de pista")
+        case .tempo: return String(localized: "Tempo")
+        case .secciones: return String(localized: "Secciones y frases")
+        case .mezcla: return String(localized: "Mezcla")
+        case .reloj: return String(localized: "Reloj MIDI")
+        case .luces: return String(localized: "Luces")
+        case .set: return String(localized: "Set")
         }
     }
 
@@ -297,7 +297,7 @@ final class ModeloApp {
         do {
             if activo { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
         } catch {
-            anunciador.decir(Anuncio(texto: "No se pudo cambiar el arranque al iniciar sesión.",
+            anunciador.decir(Anuncio(texto: String(localized: "No se pudo cambiar el arranque al iniciar sesión."),
                                      categoria: "error-sesion", prioridad: .consulta))
         }
         abrirAlIniciarSesion = SMAppService.mainApp.status == .enabled
@@ -307,7 +307,7 @@ final class ModeloApp {
     func decirTempos() {
         let conCancion = discos.filter { $0.tieneCancion && $0.bpm > 1 }
         guard !conCancion.isEmpty else {
-            decirConsulta(sinDatosTexto(nadaCargado: "No hay canciones cargadas."))
+            decirConsulta(sinDatosTexto(nadaCargado: String(localized: "No hay canciones cargadas.")))
             return
         }
         var opciones = ajustes.opcionesTempo
@@ -323,12 +323,12 @@ final class ModeloApp {
         let sonando = conTiempo.filter(\.sonando)
         let elegidos = sonando.isEmpty ? conTiempo : sonando
         guard !elegidos.isEmpty else {
-            decirConsulta(sinDatosTexto(nadaCargado: "No hay canciones cargadas."))
+            decirConsulta(sinDatosTexto(nadaCargado: String(localized: "No hay canciones cargadas.")))
             return
         }
         let texto = elegidos.compactMap { d -> String? in
             guard let r = d.restante else { return nil }
-            return "\(Formato.nombreDisco(d.numero)), quedan \(Formato.tiempoHablado(r))"
+            return String(localized: "\(Formato.nombreDisco(d.numero)), quedan \(Formato.tiempoHablado(r))")
         }.joined(separator: ". ")
         decirConsulta(texto)
     }
@@ -338,12 +338,12 @@ final class ModeloApp {
         let conCancion = discos.filter { $0.tieneCancion && !Formato.cancion($0).isEmpty }
         let sonando = conCancion.filter(\.sonando)
         guard !conCancion.isEmpty else {
-            decirConsulta(sinDatosTexto(nadaCargado: "No hay canciones cargadas."))
+            decirConsulta(sinDatosTexto(nadaCargado: String(localized: "No hay canciones cargadas.")))
             return
         }
         let texto: String
         if sonando.isEmpty {
-            texto = "Nada suena. " + conCancion.map { "\(Formato.nombreDisco($0.numero)), en pausa: \(Formato.cancion($0))" }
+            texto = String(localized: "Nada suena. ") + conCancion.map { String(localized: "\(Formato.nombreDisco($0.numero)), en pausa: \(Formato.cancion($0))") }
                 .joined(separator: ". ")
         } else {
             texto = sonando.map { "\(Formato.nombreDisco($0.numero)): \(Formato.cancion($0))" }.joined(separator: ". ")
@@ -356,7 +356,7 @@ final class ModeloApp {
         let sonando = discos.filter { $0.sonando && !$0.seccion.isEmpty }
         guard !sonando.isEmpty else {
             let algoSuena = discos.contains(where: \.sonando)
-            decirConsulta(algoSuena ? "djay todavía no envió la sección. La envía cuando cambia." : "Nada suena.")
+            decirConsulta(algoSuena ? String(localized: "djay todavía no envió la sección. La envía cuando cambia.") : String(localized: "Nada suena."))
             return
         }
         let texto = sonando.map {
@@ -368,12 +368,12 @@ final class ModeloApp {
 
     func repetirUltimo() {
         let texto = anunciador.ultimoTexto
-        decirConsulta(texto.isEmpty ? "Todavía no hay avisos." : texto)
+        decirConsulta(texto.isEmpty ? String(localized: "Todavía no hay avisos.") : texto)
     }
 
     func probarSeccion() {
         if ajustes.seccionesModo.conTono { anunciador.tono(.seccion) }
-        let texto = Formato.avisoSeccion(disco: 1, tipo: "Drop", siguiente: "Breakdown",
+        let texto = Formato.avisoSeccion(disco: 1, tipo: String(localized: "Drop"), siguiente: String(localized: "Breakdown"),
                                          incluirDisco: ajustes.seccionesDiscos == .todos,
                                          decirSiguiente: ajustes.seccionesSiguiente)
         anunciador.decir(Anuncio(texto: ajustes.seccionesModo.conVoz ? texto : nil,
@@ -403,7 +403,7 @@ final class ModeloApp {
     }
 
     func probarVoz() {
-        decirConsulta("Así suenan los avisos de Accessible Partner DJ.")
+        decirConsulta(String(localized: "Así suenan los avisos de Accessible Partner DJ."))
     }
 
     // MARK: - Ciclo de 30 vueltas por segundo
@@ -524,7 +524,7 @@ final class ModeloApp {
                 let nombre = guardadoSets.nombreLibre(TextoSet.nombreArchivo(s), ocupados: archivosSet)
                 archivosSet.insert(nombre)
                 registroSet.fijarArchivo(nombre)
-                anunciador.decir(Anuncio(texto: "Registro del set iniciado.", categoria: "set",
+                anunciador.decir(Anuncio(texto: String(localized: "Registro del set iniciado."), categoria: "set",
                                          prioridad: .informativa, vence: ahora.addingTimeInterval(15)))
             case .cancion, .completo:
                 break
@@ -542,7 +542,7 @@ final class ModeloApp {
 
     private func terminarSet(avisar: Bool) {
         guard let s = registroSet.terminar(en: Date()) else {
-            if avisar { decirConsulta("No hay un set en curso.") }
+            if avisar { decirConsulta(String(localized: "No hay un set en curso.")) }
             return
         }
         guardarSet(s)
@@ -560,15 +560,15 @@ final class ModeloApp {
     /// Copia los capítulos para pegarlos en la descripción del video de YouTube.
     func copiarParaYouTube() {
         guard let s = setMostrado, !s.canciones.isEmpty else {
-            decirConsulta("Todavía no hay canciones en el set.")
+            decirConsulta(String(localized: "Todavía no hay canciones en el set."))
             return
         }
         let tablero = NSPasteboard.general
         tablero.clearContents()
         tablero.setString(TextoSet.textoYouTube(s), forType: .string)
-        var texto = "Capítulos copiados: \(TextoSet.cantidad(s.canciones.count))."
+        var texto = String(localized: "Capítulos copiados: \(TextoSet.cantidad(s.canciones.count)).")
         if s.canciones.count < TextoSet.minimoCapitulos {
-            texto += " YouTube necesita al menos \(TextoSet.minimoCapitulos) para mostrarlos."
+            texto += String(localized: " YouTube necesita al menos \(TextoSet.minimoCapitulos) para mostrarlos.")
         }
         decirConsulta(texto)
     }
@@ -598,7 +598,8 @@ final class ModeloApp {
 
     private func anunciarFinSet(_ s: SetDJ) {
         let n = s.canciones.count
-        let texto = "Set terminado: \(TextoSet.cantidad(n)) \(n == 1 ? "guardada" : "guardadas")."
+        let texto = n == 1 ? String(localized: "Set terminado: 1 canción guardada.")
+            : String(localized: "Set terminado: \(n) canciones guardadas.")
         anunciador.decir(Anuncio(texto: texto, categoria: "set", prioridad: .informativa,
                                  vence: Date().addingTimeInterval(30)))
     }
@@ -664,9 +665,9 @@ final class ModeloApp {
         switch (antes, estado) {
         case (.conectado, .conectado): break
         case (_, .conectado):
-            anunciador.decir(Anuncio(texto: "Conectado con SoundSwitch", categoria: "luces-conexion", prioridad: .informativa))
+            anunciador.decir(Anuncio(texto: String(localized: "Conectado con SoundSwitch"), categoria: "luces-conexion", prioridad: .informativa))
         case (.conectado, _):
-            anunciador.decir(Anuncio(texto: "Se cortó la conexión con SoundSwitch", categoria: "luces-conexion", prioridad: .informativa))
+            anunciador.decir(Anuncio(texto: String(localized: "Se cortó la conexión con SoundSwitch"), categoria: "luces-conexion", prioridad: .informativa))
         default: break
         }
     }
@@ -730,7 +731,7 @@ final class ModeloApp {
     func disparar(escena: Int, anunciar: Bool = true) {
         guard let nota = EscenasLuces.nota(escena: escena) else { return }
         guard midiLucesAbierto else {
-            if anunciar { decirConsulta("Las escenas por MIDI están desactivadas. Actívalas en la pantalla Luces.") }
+            if anunciar { decirConsulta(String(localized: "Las escenas por MIDI están desactivadas. Actívalas en la pantalla Luces.")) }
             return
         }
         salidaLuces.disparar(nota)
@@ -745,13 +746,13 @@ final class ModeloApp {
     /// Enciende o apaga un efecto de luces (estrobo, apagón, humo).
     func alternar(_ efecto: EfectoLuces) {
         guard midiLucesAbierto else {
-            decirConsulta("Las escenas por MIDI están desactivadas. Actívalas en la pantalla Luces.")
+            decirConsulta(String(localized: "Las escenas por MIDI están desactivadas. Actívalas en la pantalla Luces."))
             return
         }
         let encender = !efectosLuces.contains(efecto)
         salidaLuces.nota(efecto.nota, encendida: encender)
         if encender { efectosLuces.insert(efecto) } else { efectosLuces.remove(efecto) }
-        if ajustes.lucesAnunciar { decirLuces("\(efecto.titulo) \(encender ? "encendido" : "apagado")") }
+        if ajustes.lucesAnunciar { decirLuces(encender ? String(localized: "\(efecto.titulo) encendido") : String(localized: "\(efecto.titulo) apagado")) }
     }
 
     private func apagarEfectosLuces() {
@@ -766,10 +767,10 @@ final class ModeloApp {
     /// Cómo está la conexión con SoundSwitch, para la pantalla Luces.
     var textoSoundSwitch: String {
         switch estadoSoundSwitch {
-        case .apagado: return "Desactivado."
-        case .buscando: return "Buscando SoundSwitch en esta Mac y en la red local. Ábrelo y elige VirtualDJ como entrada en sus preferencias."
-        case .conectando(let nombre): return "Conectando con \(nombre)."
-        case .conectado(let nombre): return "Conectado con \(nombre)."
+        case .apagado: return String(localized: "Desactivado.")
+        case .buscando: return String(localized: "Buscando SoundSwitch en esta Mac y en la red local. Ábrelo y elige VirtualDJ como entrada en sus preferencias.")
+        case .conectando(let nombre): return String(localized: "Conectando con \(nombre).")
+        case .conectado(let nombre): return String(localized: "Conectado con \(nombre).")
         case .error(let texto): return texto
         }
     }
@@ -789,7 +790,7 @@ final class ModeloApp {
                 asignar(control, a: objetivo)
             } else if ahora.timeIntervalSince(inicioAprendizaje) > 20 {
                 aprendiendo = nil
-                decirConsulta("No llegó ningún movimiento de la mezcladora. Revisa que esté conectada por USB.")
+                decirConsulta(String(localized: "No llegó ningún movimiento de la mezcladora. Revisa que esté conectada por USB."))
             }
         }
         let posicionDjay = crossfaderDjay.map { MezcladoraExterna.posicionCrossfaderDjay($0, bipolar: crossfaderBipolar) }
@@ -828,11 +829,11 @@ final class ModeloApp {
 
     /// Texto de la posición del crossfader de djay.
     var textoCrossfaderDjay: String {
-        guard let p = crossfaderDjayVista else { return "Todavía no llegó su posición; muévelo una vez." }
-        if p <= 0.03 { return "Del todo al lado A." }
-        if p >= 0.97 { return "Del todo al lado B." }
-        if abs(p - 0.5) <= 0.03 { return "Al centro." }
-        return "\(Int((p * 100).rounded())) por ciento hacia el lado B."
+        guard let p = crossfaderDjayVista else { return String(localized: "Todavía no llegó su posición; muévelo una vez.") }
+        if p <= 0.03 { return String(localized: "Del todo al lado A.") }
+        if p >= 0.97 { return String(localized: "Del todo al lado B.") }
+        if abs(p - 0.5) <= 0.03 { return String(localized: "Al centro.") }
+        return String(localized: "\(Int((p * 100).rounded())) por ciento hacia el lado B.")
     }
 
     /// Empieza a aprender un fader: la persona lo mueve de punta a punta.
@@ -841,19 +842,19 @@ final class ModeloApp {
         aprendiz.reiniciar()
         inicioAprendizaje = Date()
         aprendiendo = objetivo
-        decirConsulta("Mueve el \(objetivo.titulo.lowercased()) de arriba abajo.")
+        decirConsulta(String(localized: "Mueve el \(objetivo.titulo.lowercased()) de arriba abajo."))
     }
 
     func cancelarAprendizaje() {
         guard aprendiendo != nil else { return }
         aprendiendo = nil
-        decirConsulta("Aprendizaje cancelado.")
+        decirConsulta(String(localized: "Aprendizaje cancelado."))
     }
 
     func olvidar(_ objetivo: ObjetivoMezcla) {
         guard let control = ajustes.mezclaAsignaciones[objetivo] else { return }
         ajustes.mezclaAsignaciones[objetivo] = nil
-        decirConsulta("\(objetivo.titulo) sin asignar.")
+        decirConsulta(String(localized: "\(objetivo.titulo) sin asignar."))
         // Si ningún otro fader usa ese control, se olvida su valor.
         if !ajustes.mezclaAsignaciones.values.contains(control) { entradaMIDI.olvidar(control) }
     }
@@ -866,20 +867,21 @@ final class ModeloApp {
         for otro in quitados { asignaciones[otro] = nil }
         asignaciones[objetivo] = control
         ajustes.mezclaAsignaciones = asignaciones
-        var texto = "Listo: \(objetivo.titulo.lowercased()) aprendido."
+        var texto = String(localized: "Listo: \(objetivo.titulo.lowercased()) aprendido.")
         // No se quita en silencio lo que la persona ya había asignado.
         if !quitados.isEmpty {
-            texto += " Ese control era el " + Formato.lista(quitados.map { $0.titulo.lowercased() }) + ", que queda sin asignar."
+            let lista = Formato.lista(quitados.map { $0.titulo.lowercased() })
+            texto += String(localized: " Ese control era el \(lista), que queda sin asignar.")
         }
         decirConsulta(texto)
     }
 
     /// Posición del fader de la mezcladora para la pantalla Mezcla.
     func textoFader(_ objetivo: ObjetivoMezcla) -> String {
-        if aprendiendo == objetivo { return "Esperando que lo muevas" }
-        guard let control = ajustes.mezclaAsignaciones[objetivo] else { return "Sin asignar" }
-        guard let v = valoresMIDIVista[control] else { return "Asignado; todavía no se movió" }
-        return "\(Int((MezcladoraExterna.posicion(v) * 100).rounded())) por ciento"
+        if aprendiendo == objetivo { return String(localized: "Esperando que lo muevas") }
+        guard let control = ajustes.mezclaAsignaciones[objetivo] else { return String(localized: "Sin asignar") }
+        guard let v = valoresMIDIVista[control] else { return String(localized: "Asignado; todavía no se movió") }
+        return String(localized: "\(Int((MezcladoraExterna.posicion(v) * 100).rounded())) por ciento")
     }
 
     func descripcionControl(_ objetivo: ObjetivoMezcla) -> String? {
@@ -918,23 +920,23 @@ final class ModeloApp {
     /// Dice si el disco que se prepara está cuadrado con el que más se oye.
     func decirCuadre() {
         guard fuente == .osc else {
-            decirConsulta(sinDatosTexto(nadaCargado: "No hay canciones cargadas."))
+            decirConsulta(sinDatosTexto(nadaCargado: String(localized: "No hay canciones cargadas.")))
             return
         }
         guard let principal = discoDeReferencia() else {
-            decirConsulta("Nada suena.")
+            decirConsulta(String(localized: "Nada suena."))
             return
         }
         let otros = discos.filter { $0.sonando && $0.numero != principal.numero && ajustes.discos.contains($0.numero) }
         guard !otros.isEmpty else {
-            decirConsulta("Solo suena el \(Formato.nombreDisco(principal.numero)). Pon a sonar el disco que vas a mezclar.")
+            decirConsulta(String(localized: "Solo suena el \(Formato.nombreDisco(principal.numero)). Pon a sonar el disco que vas a mezclar."))
             return
         }
         let textos = otros.compactMap { o in
             Cuadre.comparar(entrante: o, principal: principal)
                 .map { Cuadre.texto($0, entrante: o.numero, principal: principal.numero) }
         }
-        decirConsulta(textos.isEmpty ? "djay todavía no envió el compás de los discos." : textos.joined(separator: " "))
+        decirConsulta(textos.isEmpty ? String(localized: "djay todavía no envió el compás de los discos.") : textos.joined(separator: " "))
     }
 
     /// Dice qué discos se oyen en la mezcla y cuáles suenan con el fader abajo.
@@ -942,7 +944,7 @@ final class ModeloApp {
         let vigilados = discos.filter { ajustes.discos.contains($0.numero) }
         let sonando = vigilados.filter(\.sonando)
         guard !sonando.isEmpty else {
-            decirConsulta(conectado ? "Nada suena." : sinDatosTexto(nadaCargado: "Nada suena."))
+            decirConsulta(conectado ? String(localized: "Nada suena.") : sinDatosTexto(nadaCargado: String(localized: "Nada suena.")))
             return
         }
         decirConsulta(Self.textoMezcla(sonando: sonando, modo: ajustes.modoMezcla,
@@ -961,27 +963,27 @@ final class ModeloApp {
         let cortados = conocidos.filter(\.cortadoPorCrossfader).map { Formato.nombreDisco($0.numero) }
         var partes: [String] = []
         if !seOyen.isEmpty {
-            partes.append("Se oye \(Formato.lista(seOyen))")
+            partes.append(String(localized: "Se oye \(Formato.lista(seOyen))"))
         } else if desconocidos.isEmpty {
-            partes.append("No se oye ningún disco")
+            partes.append(String(localized: "No se oye ningún disco"))
         }
         if !cerrados.isEmpty {
-            partes.append(cerrados.count == 1 ? "\(cerrados[0]) suena con el fader abajo"
-                                              : "\(Formato.lista(cerrados)) suenan con el fader abajo")
+            partes.append(cerrados.count == 1 ? String(localized: "\(cerrados[0]) suena con el fader abajo")
+                                              : String(localized: "\(Formato.lista(cerrados)) suenan con el fader abajo"))
         }
         if !cortados.isEmpty {
-            partes.append(cortados.count == 1 ? "El crossfader corta el \(cortados[0])"
-                                              : "El crossfader corta \(Formato.lista(cortados))")
+            partes.append(cortados.count == 1 ? String(localized: "El crossfader corta el \(cortados[0])")
+                                              : String(localized: "El crossfader corta \(Formato.lista(cortados))"))
         }
         let sinAsignar = desconocidos.filter { d in ObjetivoMezcla.fader(d.numero).flatMap { asignaciones[$0] } == nil }
         let sinMover = desconocidos.filter { d in !sinAsignar.contains { $0.numero == d.numero } }
         if !sinAsignar.isEmpty {
             let nombres = Formato.lista(sinAsignar.map { Formato.nombreDisco($0.numero) })
-            partes.append("No sé dónde está el fader de \(nombres): falta aprenderlo en la mezcladora")
+            partes.append(String(localized: "No sé dónde está el fader de \(nombres): falta aprenderlo en la mezcladora"))
         }
         if !sinMover.isEmpty {
             let nombres = Formato.lista(sinMover.map { Formato.nombreDisco($0.numero) })
-            partes.append("No sé dónde está el fader de \(nombres): muévelo una vez")
+            partes.append(String(localized: "No sé dónde está el fader de \(nombres): muévelo una vez"))
         }
         return partes.joined(separator: ". ") + "."
     }
@@ -1020,22 +1022,22 @@ final class ModeloApp {
     /// detiene si ya están en marcha. Con un disparo esperando, lo cancela.
     func arrancarODetenerEquipos() {
         guard ajustes.relojActivo else {
-            decirConsulta("El reloj MIDI está apagado. Actívalo en la pantalla Reloj MIDI.")
+            decirConsulta(String(localized: "El reloj MIDI está apagado. Actívalo en la pantalla Reloj MIDI."))
             return
         }
         let e = reloj.estado()
         if e.disparo != nil {
             reloj.cancelarDisparo()
             estadoReloj = reloj.estado()
-            decirConsulta("Disparo cancelado.")
+            decirConsulta(String(localized: "Disparo cancelado."))
             return
         }
         guard !e.destinos.isEmpty else {
-            decirConsulta("No hay equipos MIDI conectados.")
+            decirConsulta(String(localized: "No hay equipos MIDI conectados."))
             return
         }
         guard let ahora = reloj.instantanea() else {
-            decirConsulta("El reloj MIDI no está listo.")
+            decirConsulta(String(localized: "El reloj MIDI no está listo."))
             return
         }
         let orden: OrdenEquipos = e.enMarcha ? .detener : .arrancar
@@ -1051,17 +1053,17 @@ final class ModeloApp {
     /// Detiene los equipos MIDI ahora mismo.
     func detenerEquiposYa() {
         guard ajustes.relojActivo else {
-            decirConsulta("El reloj MIDI está apagado.")
+            decirConsulta(String(localized: "El reloj MIDI está apagado."))
             return
         }
         reloj.detenerYa()
         estadoReloj = reloj.estado()
-        decirConsulta("Equipos detenidos.")
+        decirConsulta(String(localized: "Equipos detenidos."))
     }
 
     private func equiposDisparados(_ orden: OrdenEquipos) {
         estadoReloj = reloj.estado()
-        anunciador.decir(Anuncio(texto: orden == .arrancar ? "En marcha." : "Detenidos.",
+        anunciador.decir(Anuncio(texto: orden == .arrancar ? String(localized: "En marcha.") : String(localized: "Detenidos."),
                                  categoria: "reloj", prioridad: .informativa))
     }
 
@@ -1169,11 +1171,11 @@ final class ModeloApp {
     private func sinDatosTexto(nadaCargado: String) -> String {
         switch fuente {
         case .ninguna:
-            return djayAbierto ? "No llegan datos de djay. Revisa que OSC esté activado en sus ajustes."
-                               : "djay Pro está cerrado."
+            return djayAbierto ? String(localized: "No llegan datos de djay. Revisa que OSC esté activado en sus ajustes.")
+                               : String(localized: "djay Pro está cerrado.")
         case .osc, .interfaz:
             if !discosSinDatos.isEmpty {
-                return "djay no envió los datos de las canciones cargadas. Da permiso de Accesibilidad a la app, o vuelve a cargarlas en djay."
+                return String(localized: "djay no envió los datos de las canciones cargadas. Da permiso de Accesibilidad a la app, o vuelve a cargarlas en djay.")
             }
             return nadaCargado
         }
@@ -1190,7 +1192,7 @@ final class ModeloApp {
         guard let anterior = conexionAnunciada else {
             if recibiendo {
                 conexionAnunciada = true
-                anunciador.decir(Anuncio(texto: "Conectado con djay", tono: .conectado,
+                anunciador.decir(Anuncio(texto: String(localized: "Conectado con djay"), tono: .conectado,
                                          categoria: "conexion", prioridad: .informativa))
             }
             return
@@ -1198,12 +1200,12 @@ final class ModeloApp {
         guard anterior != recibiendo else { return }
         conexionAnunciada = recibiendo
         if recibiendo {
-            anunciador.decir(Anuncio(texto: "Conectado con djay", tono: .conectado,
+            anunciador.decir(Anuncio(texto: String(localized: "Conectado con djay"), tono: .conectado,
                                      categoria: "conexion", prioridad: .informativa))
         } else {
             let texto = LectorInterfazDjay.djayAbierto()
-                ? "Se perdió la conexión con djay"
-                : "djay Pro se cerró"
+                ? String(localized: "Se perdió la conexión con djay")
+                : String(localized: "djay Pro se cerró")
             anunciador.decir(Anuncio(texto: texto, tono: .desconectado,
                                      categoria: "conexion", prioridad: .informativa))
         }
@@ -1215,10 +1217,10 @@ final class ModeloApp {
         guard estado != anterior else { return }
         switch estado {
         case .puertoOcupado(let p):
-            anunciador.decir(Anuncio(texto: "El puerto \(p) está ocupado por otra app. Elige otro en Ajustes, Conexión con djay.",
+            anunciador.decir(Anuncio(texto: String(localized: "El puerto \(p) está ocupado por otra app. Elige otro en Ajustes, Conexión con djay."),
                                      categoria: "receptor", prioridad: .informativa))
         case .error(let mensaje):
-            anunciador.decir(Anuncio(texto: "No se pudo recibir OSC: \(mensaje)",
+            anunciador.decir(Anuncio(texto: String(localized: "No se pudo recibir OSC: \(mensaje)"),
                                      categoria: "receptor", prioridad: .informativa))
         case .escuchando, .detenido:
             break
@@ -1230,7 +1232,7 @@ final class ModeloApp {
         estadoSalida = estado
         guard estado != anterior else { return }
         if case .respaldo = estado {
-            anunciador.decir(Anuncio(texto: "La salida de audio elegida no está disponible. Los avisos van por la salida del sistema.",
+            anunciador.decir(Anuncio(texto: String(localized: "La salida de audio elegida no está disponible. Los avisos van por la salida del sistema."),
                                      categoria: "salida", prioridad: .informativa))
         }
     }
@@ -1279,24 +1281,24 @@ final class ModeloApp {
     var textoConexion: String {
         switch estadoReceptor {
         case .puertoOcupado(let p):
-            return "El puerto \(p) está ocupado por otra app. Elige otro puerto en Ajustes, Conexión con djay, y ponlo también en djay."
+            return String(localized: "El puerto \(p) está ocupado por otra app. Elige otro puerto en Ajustes, Conexión con djay, y ponlo también en djay.")
         case .error(let m):
-            return "No se pudo abrir el receptor OSC: \(m)"
+            return String(localized: "No se pudo abrir el receptor OSC: \(m)")
         case .detenido, .escuchando:
             break
         }
         switch fuente {
         case .osc:
             if !permisoAccesibilidad {
-                return "Conectado con djay Pro por OSC. djay solo envía los datos de una canción al cargarla: si ya había canciones cargadas al abrir esta app, vuelve a cargarlas, o da permiso de Accesibilidad a la app para que las lea."
+                return String(localized: "Conectado con djay Pro por OSC. djay solo envía los datos de una canción al cargarla: si ya había canciones cargadas al abrir esta app, vuelve a cargarlas, o da permiso de Accesibilidad a la app para que las lea.")
             }
-            return "Conectado con djay Pro por OSC."
+            return String(localized: "Conectado con djay Pro por OSC.")
         case .interfaz:
-            if !permisoAccesibilidad { return "Falta el permiso de Accesibilidad para leer la pantalla de djay." }
-            return djayAbierto ? "Leyendo el tiempo restante en la pantalla de djay (versión anterior a djay Pro 6)." : "djay Pro está cerrado."
+            if !permisoAccesibilidad { return String(localized: "Falta el permiso de Accesibilidad para leer la pantalla de djay.") }
+            return djayAbierto ? String(localized: "Leyendo el tiempo restante en la pantalla de djay (versión anterior a djay Pro 6).") : String(localized: "djay Pro está cerrado.")
         case .ninguna:
-            if !djayAbierto { return "djay Pro está cerrado. Ábrelo para empezar." }
-            return "djay Pro está abierto, pero no llegan datos. Activa OSC en los ajustes de djay: Avanzado, Activar OSC, dirección 127.0.0.1, puerto \(ajustes.puertoOSC)."
+            if !djayAbierto { return String(localized: "djay Pro está cerrado. Ábrelo para empezar.") }
+            return String(localized: "djay Pro está abierto, pero no llegan datos. Activa OSC en los ajustes de djay: Avanzado, Activar OSC, dirección 127.0.0.1, puerto \(ajustes.puertoOSC).")
         }
     }
 

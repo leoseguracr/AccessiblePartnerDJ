@@ -238,7 +238,7 @@ final class SalidaAudio: @unchecked Sendable {
             }
         } else {
             _ = fijarDispositivo(Self.dispositivoDelSistema())
-            estado = uidPedido.isEmpty ? .lista(nombre: "Salida del sistema") : .respaldo(pedido: uidPedido)
+            estado = uidPedido.isEmpty ? .lista(nombre: String(localized: "Salida del sistema")) : .respaldo(pedido: uidPedido)
         }
 
         conectar()

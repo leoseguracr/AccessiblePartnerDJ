@@ -49,6 +49,10 @@ En cada etapa o cambio importante, antes de entregar:
 - Antes de entregar cada cambio de interfaz: regresión con VoiceOver activo en la app real, recorriendo flujos encadenados reales (abrir, usar con djay sonando, volver y salir), no solo pantallas sueltas.
 - Ícono por capas en formato Icon Composer.
 
+## Idiomas
+
+La app está en español e inglés: español en una Mac en español, inglés en cualquier otro idioma. Todo texto nuevo que vea o escuche la persona va en `String(localized:)` (o en un control de SwiftUI con literal) y con su traducción en `AccessiblePartnerDJ/Localizable.xcstrings`; el procedimiento está en `herramientas/i18n/LEEME.md`. Las pruebas corren en español (idioma del esquema) y `PruebasIdioma` falla si un texto queda sin inglés o con marcadores distintos.
+
 ## Datos de djay Pro 6 por OSC
 
 - Ajustes de djay, luego Avanzado, luego "Activar OSC": dirección IP y puerto del receptor (UDP). djay solo envía; no recibe órdenes.

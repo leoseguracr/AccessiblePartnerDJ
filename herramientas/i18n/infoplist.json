@@ -1,0 +1,22 @@
+[
+ {
+  "id": "CFBundleDisplayName",
+  "source": "Accessible Partner DJ",
+  "note": "Bundle display name"
+ },
+ {
+  "id": "CFBundleName",
+  "source": "Accessible Partner DJ",
+  "note": "Bundle name"
+ },
+ {
+  "id": "NSHumanReadableCopyright",
+  "source": "© 2026 Leo Segura",
+  "note": "Copyright (human-readable)"
+ },
+ {
+  "id": "NSLocalNetworkUsageDescription",
+  "source": "Accessible Partner DJ usa la red local para seguir el tempo de djay Pro y de otras apps por Ableton Link, y para enviar el ritmo de la mezcla a SoundSwitch.",
+  "note": "Privacy - Local Network Usage Description"
+ }
+]

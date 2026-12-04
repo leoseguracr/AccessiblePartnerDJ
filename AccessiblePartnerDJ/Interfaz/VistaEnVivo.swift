@@ -28,11 +28,11 @@ struct VistaEnVivo: View {
 
                 HStack(spacing: 12) {
                     Button("Decir tempos") { modelo.decirTempos() }
-                        .ayuda("Dice el tempo de cada disco con canción. Atajo: Comando + T.")
+                        .ayuda(String(localized: "Dice el tempo de cada disco con canción. Atajo: Comando + T."))
                     Button("Decir tiempo restante") { modelo.decirRestante() }
-                        .ayuda("Dice cuánto le queda a cada disco que suena. Atajo: Comando + R.")
+                        .ayuda(String(localized: "Dice cuánto le queda a cada disco que suena. Atajo: Comando + R."))
                     Button("Decir qué suena") { modelo.decirQueSuena() }
-                        .ayuda("Dice el título y el artista de cada disco que suena.")
+                        .ayuda(String(localized: "Dice el título y el artista de cada disco que suena."))
                 }
                 .controlSize(.large)
             }
@@ -94,7 +94,7 @@ struct TarjetaDisco: View {
                     .foregroundStyle(.orange)
                     .fixedSize(horizontal: false, vertical: true)
                 Button("Dar permiso de Accesibilidad") { modelo.pedirPermisoAccesibilidad() }
-                    .ayuda("Abre el aviso de macOS para dar permiso de Accesibilidad a esta app.")
+                    .ayuda(String(localized: "Abre el aviso de macOS para dar permiso de Accesibilidad a esta app."))
             } else {
                 Text("Vacío")
                     .foregroundStyle(.secondary)
@@ -112,7 +112,7 @@ struct TarjetaDisco: View {
         .accessibilityElement(children: .contain)
     }
 
-    private var textoEstado: String { disco.sonando ? "Sonando" : "En pausa" }
+    private var textoEstado: String { disco.sonando ? String(localized: "Sonando") : String(localized: "En pausa") }
 
     private var icono: String {
         if !disco.tieneCancion, !disco.sonando { return "circle.dashed" }

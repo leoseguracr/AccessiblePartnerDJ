@@ -53,7 +53,7 @@ final class EntradaMIDI: @unchecked Sendable {
                 self.cola.async { [weak self] in self?.conectarFuentes() }
             }
             guard estado == noErr else {
-                fijarError("No se pudo abrir CoreMIDI para leer la mezcladora (error \(estado)).")
+                fijarError(String(localized: "No se pudo abrir CoreMIDI para leer la mezcladora (error \(estado))."))
                 return
             }
             let candado = self.candado
@@ -61,7 +61,7 @@ final class EntradaMIDI: @unchecked Sendable {
                 Self.recibir(lista, ficha: ficha, candado: candado)
             }
             guard p == noErr else {
-                fijarError("No se pudo abrir la entrada MIDI de la mezcladora (error \(p)).")
+                fijarError(String(localized: "No se pudo abrir la entrada MIDI de la mezcladora (error \(p))."))
                 return
             }
             conectarFuentes()
@@ -201,6 +201,6 @@ final class EntradaMIDI: @unchecked Sendable {
            let texto = valor?.takeRetainedValue() as String?, !texto.isEmpty {
             return texto
         }
-        return "Equipo MIDI"
+        return String(localized: "Equipo MIDI")
     }
 }

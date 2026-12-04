@@ -29,7 +29,7 @@ struct ControlMIDI: Hashable, Sendable {
     }
 
     /// Cómo lo dice la app: «XONE:96, control 3 del canal 16».
-    var descripcion: String { "\(fuente), control \(numero) del canal \(canal)" }
+    var descripcion: String { String(localized: "\(fuente), control \(numero) del canal \(canal)") }
 }
 
 /// Lo que la app aprende de la mezcladora externa.
@@ -53,8 +53,8 @@ enum ObjetivoMezcla: String, CaseIterable, Identifiable, Sendable {
     }
 
     var titulo: String {
-        if let n = disco { return "Fader del \(Formato.nombreDisco(n))" }
-        return "Crossfader"
+        if let n = disco { return String(localized: "Fader del \(Formato.nombreDisco(n))") }
+        return String(localized: "Crossfader")
     }
 }
 
@@ -68,17 +68,17 @@ enum ModoMezcla: String, CaseIterable, Identifiable, Sendable {
 
     var titulo: String {
         switch self {
-        case .interno: return "Interno: en djay, con o sin controladora"
-        case .externo: return "Externo: en una mezcladora, como la Xone:96 o una Pioneer DJM"
+        case .interno: return String(localized: "Interno: en djay, con o sin controladora")
+        case .externo: return String(localized: "Externo: en una mezcladora, como la Xone:96 o una Pioneer DJM")
         }
     }
 
     var descripcion: String {
         switch self {
         case .interno:
-            return "djay hace la mezcla. Los faders y el crossfader de djay, o los de tu controladora MIDI conectada a djay, llegan por OSC: no hay que aprender nada."
+            return String(localized: "djay hace la mezcla. Los faders y el crossfader de djay, o los de tu controladora MIDI conectada a djay, llegan por OSC: no hay que aprender nada.")
         case .externo:
-            return "Cada disco de djay sale por su propio canal de la mezcladora y los faders de djay quedan arriba. La app lee los faders de la mezcladora por MIDI y no hace caso a los de djay."
+            return String(localized: "Cada disco de djay sale por su propio canal de la mezcladora y los faders de djay quedan arriba. La app lee los faders de la mezcladora por MIDI y no hace caso a los de djay.")
         }
     }
 }
@@ -89,9 +89,9 @@ enum LadoCrossfader: String, CaseIterable, Identifiable, Sendable {
     var id: String { rawValue }
     var titulo: String {
         switch self {
-        case .ninguno: return "Sin crossfader"
-        case .a: return "Lado A, izquierda"
-        case .b: return "Lado B, derecha"
+        case .ninguno: return String(localized: "Sin crossfader")
+        case .a: return String(localized: "Lado A, izquierda")
+        case .b: return String(localized: "Lado B, derecha")
         }
     }
 }

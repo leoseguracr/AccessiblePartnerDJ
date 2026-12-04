@@ -167,7 +167,7 @@ enum TextoSet {
     static let minimoCapitulos = 3
     static let separacionMinima = 10
 
-    private static let local = Locale(identifier: "es_CR")
+    private static var local: Locale { Idioma.locale }
 
     /// "Artista - Título", como se escribe en una descripción de YouTube.
     static func nombre(_ c: CancionSet) -> String {
@@ -176,7 +176,7 @@ enum TextoSet {
         case (false, false): return "\(a) - \(t)"
         case (true, false): return t
         case (false, true): return a
-        case (true, true): return "Canción sin título"
+        case (true, true): return String(localized: "Canción sin título")
         }
     }
 
@@ -213,12 +213,12 @@ enum TextoSet {
 
     /// "Set 3 de diciembre de 2026, 21.30.txt" (los dos puntos no van en nombres de archivo).
     static func nombreArchivo(_ s: SetDJ) -> String {
-        "Set \(fecha(s.inicio)), \(formato("HH.mm", s.inicio)).txt"
+        String(localized: "Set \(fecha(s.inicio)), \(formato("HH.mm", s.inicio)).txt")
     }
 
-    /// "3 de diciembre de 2026".
+    /// "3 de diciembre de 2026"; en inglés, "December 3, 2026".
     static func fecha(_ d: Date) -> String {
-        formato("d 'de' MMMM 'de' yyyy", d)
+        formato(Idioma.esEspanol ? "d 'de' MMMM 'de' yyyy" : "MMMM d, yyyy", d)
     }
 
     static func hora(_ d: Date, segundos: Bool = false) -> String {
@@ -227,17 +227,20 @@ enum TextoSet {
 
     /// "15 segundos" o "menos 1 minuto 5 segundos"; "sin desfase" con 0.
     static func desfaseHablado(_ segundos: Int) -> String {
-        if segundos == 0 { return "sin desfase" }
+        if segundos == 0 { return String(localized: "sin desfase") }
         let texto = Formato.tiempoHablado(Double(abs(segundos)))
-        return segundos > 0 ? texto : "menos \(texto)"
+        return segundos > 0 ? texto : String(localized: "menos \(texto)")
     }
 
-    static func cantidad(_ n: Int) -> String { n == 1 ? "1 canción" : "\(n) canciones" }
+    static func cantidad(_ n: Int) -> String { n == 1 ? String(localized: "1 canción") : String(localized: "\(n) canciones") }
 
     /// "Set del 3 de diciembre de 2026, de 21:30 a 23:12, 14 canciones".
     static func resumen(_ s: SetDJ) -> String {
-        let fin = s.fin.map { "a \(hora($0))" } ?? "en curso"
-        return "Set del \(fecha(s.inicio)), de \(hora(s.inicio)) \(fin), \(cantidad(s.canciones.count))"
+        let dia = fecha(s.inicio), desde = hora(s.inicio), canciones = cantidad(s.canciones.count)
+        if let fin = s.fin {
+            return String(localized: "Set del \(dia), de \(desde) a \(hora(fin)), \(canciones)")
+        }
+        return String(localized: "Set del \(dia), de \(desde) en curso, \(canciones)")
     }
 
     /// Una línea del detalle: "21:30:05, Disco 1, Artista - Título, 128 BPM, 8 A".
@@ -254,14 +257,14 @@ enum TextoSet {
 
     /// El archivo completo.
     static func archivo(_ s: SetDJ) -> String {
-        var lineas = [resumen(s) + ".", "Desfase del video: \(desfaseHablado(s.desfase)).", ""]
-        lineas.append("Capítulos para YouTube:")
+        var lineas = [resumen(s) + ".", String(localized: "Desfase del video: \(desfaseHablado(s.desfase))."), ""]
+        lineas.append(String(localized: "Capítulos para YouTube:"))
         lineas.append(contentsOf: capitulos(s))
         if s.canciones.count < minimoCapitulos {
-            lineas.append("(YouTube necesita al menos \(minimoCapitulos) capítulos para mostrarlos.)")
+            lineas.append(String(localized: "(YouTube necesita al menos \(minimoCapitulos) capítulos para mostrarlos.)"))
         }
         lineas.append("")
-        lineas.append("Detalle con la hora de cada canción:")
+        lineas.append(String(localized: "Detalle con la hora de cada canción:"))
         lineas.append(contentsOf: s.canciones.map(detalle))
         return lineas.joined(separator: "\n") + "\n"
     }
@@ -272,7 +275,8 @@ enum TextoSet {
 
     private static func formato(_ patron: String, _ d: Date) -> String {
         let f = DateFormatter()
-        f.locale = local
+        // Las horas van siempre en 24 horas; solo el nombre del mes depende del idioma.
+        f.locale = patron.contains("MMMM") ? local : Idioma.posix
         f.timeZone = .current
         f.dateFormat = patron
         return f.string(from: d)

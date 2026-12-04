@@ -10,20 +10,20 @@ enum AccionGlobal: String, CaseIterable, Identifiable, Sendable {
 
     var titulo: String {
         switch self {
-        case .decirTempos: return "Decir los tempos"
-        case .decirRestante: return "Decir el tiempo restante"
-        case .queSuena: return "Decir qué suena"
-        case .decirSeccion: return "Decir la sección"
-        case .repetir: return "Repetir el último aviso"
-        case .callar: return "Callar los avisos"
-        case .arrancarEquipos: return "Arrancar o detener los equipos MIDI"
-        case .detenerEquipos: return "Detener los equipos MIDI ya"
-        case .cuadrar: return "Decir si el disco que entra está cuadrado"
-        case .decirMezcla: return "Decir qué se oye en la mezcla"
-        case .escenaSiguiente: return "Disparar la siguiente escena de luces"
-        case .estrobo: return "Encender o apagar el estrobo"
-        case .apagon: return "Encender o apagar el apagón de luces"
-        case .terminarSet: return "Terminar el set"
+        case .decirTempos: return String(localized: "Decir los tempos")
+        case .decirRestante: return String(localized: "Decir el tiempo restante")
+        case .queSuena: return String(localized: "Decir qué suena")
+        case .decirSeccion: return String(localized: "Decir la sección")
+        case .repetir: return String(localized: "Repetir el último aviso")
+        case .callar: return String(localized: "Callar los avisos")
+        case .arrancarEquipos: return String(localized: "Arrancar o detener los equipos MIDI")
+        case .detenerEquipos: return String(localized: "Detener los equipos MIDI ya")
+        case .cuadrar: return String(localized: "Decir si el disco que entra está cuadrado")
+        case .decirMezcla: return String(localized: "Decir qué se oye en la mezcla")
+        case .escenaSiguiente: return String(localized: "Disparar la siguiente escena de luces")
+        case .estrobo: return String(localized: "Encender o apagar el estrobo")
+        case .apagon: return String(localized: "Encender o apagar el apagón de luces")
+        case .terminarSet: return String(localized: "Terminar el set")
         }
     }
 
@@ -55,8 +55,8 @@ enum ModificadoresAtajo: String, CaseIterable, Identifiable, Sendable {
 
     var titulo: String {
         switch self {
-        case .opcionMayusculasComando: return "Opción + Mayúsculas + Comando"
-        case .controlMayusculasComando: return "Control + Mayúsculas + Comando"
+        case .opcionMayusculasComando: return String(localized: "Opción + Mayúsculas + Comando")
+        case .controlMayusculasComando: return String(localized: "Control + Mayúsculas + Comando")
         }
     }
 
@@ -197,12 +197,12 @@ final class AtajosGlobales {
     /// Texto del estado de un atajo, para la pantalla y para VoiceOver.
     nonisolated static func descripcion(_ estado: EstadoAtajo?) -> String {
         switch estado {
-        case .sinAtajo, .none: return "Sin atajo"
-        case .libre: return "Funciona"
-        case .repetido(let otra): return "La misma letra ya está en «\(otra.titulo)»"
-        case .chocaConDjay(let menu): return "Choca con djay Pro: \(menu). Elige otra letra"
-        case .ocupado: return "Otra app o el sistema ya usa esta combinación. Elige otra letra"
-        case .desactivados: return "Atajos globales desactivados"
+        case .sinAtajo, .none: return String(localized: "Sin atajo")
+        case .libre: return String(localized: "Funciona")
+        case .repetido(let otra): return String(localized: "La misma letra ya está en «\(otra.titulo)»")
+        case .chocaConDjay(let menu): return String(localized: "Choca con djay Pro: \(menu). Elige otra letra")
+        case .ocupado: return String(localized: "Otra app o el sistema ya usa esta combinación. Elige otra letra")
+        case .desactivados: return String(localized: "Atajos globales desactivados")
         }
     }
 }

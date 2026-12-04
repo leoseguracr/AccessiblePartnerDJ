@@ -6,7 +6,7 @@ struct MenuBarra: View {
     @Environment(\.openWindow) private var abrirVentana
 
     var body: some View {
-        Text(modelo.conectado ? "Conectado con djay" : "Sin conexión con djay")
+        Text(modelo.conectado ? String(localized: "Conectado con djay") : String(localized: "Sin conexión con djay"))
 
         ForEach(modelo.discosVista.filter(\.sonando)) { d in
             Text(resumen(d))
@@ -34,7 +34,7 @@ struct MenuBarra: View {
 
     private func resumen(_ d: EstadoDisco) -> String {
         var partes = [Formato.nombreDisco(d.numero)]
-        if let r = d.restante { partes.append("quedan \(Formato.tiempoCorto(r))") }
+        if let r = d.restante { partes.append(String(localized: "quedan \(Formato.tiempoCorto(r))")) }
         if d.bpm > 1 { partes.append("\(Formato.bpm(d.bpm, decimales: 1)) BPM") }
         return partes.joined(separator: ", ")
     }

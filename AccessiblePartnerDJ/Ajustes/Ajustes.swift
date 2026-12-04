@@ -8,9 +8,9 @@ enum Apariencia: String, CaseIterable, Identifiable, Sendable {
     var id: String { rawValue }
     var titulo: String {
         switch self {
-        case .automatica: return "Automática, como el sistema"
-        case .clara: return "Clara"
-        case .oscura: return "Oscura"
+        case .automatica: return String(localized: "Automática, como el sistema")
+        case .clara: return String(localized: "Clara")
+        case .oscura: return String(localized: "Oscura")
         }
     }
 }
@@ -21,9 +21,9 @@ enum ModoAvisoSeccion: String, CaseIterable, Identifiable, Sendable {
     var id: String { rawValue }
     var titulo: String {
         switch self {
-        case .vozYTono: return "Tono y nombre de la sección"
-        case .soloVoz: return "Solo el nombre de la sección"
-        case .soloTono: return "Solo el tono"
+        case .vozYTono: return String(localized: "Tono y nombre de la sección")
+        case .soloVoz: return String(localized: "Solo el nombre de la sección")
+        case .soloTono: return String(localized: "Solo el tono")
         }
     }
     var conVoz: Bool { self != .soloTono }
@@ -36,8 +36,8 @@ enum DiscosSecciones: String, CaseIterable, Identifiable, Sendable {
     var id: String { rawValue }
     var titulo: String {
         switch self {
-        case .principal: return "Solo el disco que más se oye"
-        case .todos: return "Todos los discos que suenan"
+        case .principal: return String(localized: "Solo el disco que más se oye")
+        case .todos: return String(localized: "Todos los discos que suenan")
         }
     }
 }
@@ -56,7 +56,7 @@ final class Ajustes {
     var segundosSegundoAviso: Int { didSet { d.set(segundosSegundoAviso, forKey: K.segundosSegundoAviso) } }
     var vozActiva: Bool { didSet { d.set(vozActiva, forKey: K.vozActiva) } }
     var tonoActivo: Bool { didSet { d.set(tonoActivo, forKey: K.tonoActivo) } }
-    var plantilla: String { didSet { d.set(plantilla, forKey: K.plantilla) } }
+    var plantilla: String { didSet { d.set(Formato.plantillaParaGuardar(plantilla), forKey: K.plantilla) } }
 
     // MARK: Tempo
     var tempoActivo: Bool { didSet { d.set(tempoActivo, forKey: K.tempoActivo) } }
@@ -233,7 +233,7 @@ final class Ajustes {
             K.segundosSegundoAviso: 10,
             K.vozActiva: true,
             K.tonoActivo: false,
-            K.plantilla: Formato.plantillaFinPista,
+            K.plantilla: Formato.plantillaOriginalEspanol,
             K.tempoActivo: true,
             K.tempoIncluirPitch: true,
             K.tempoComparar: true,
@@ -284,7 +284,9 @@ final class Ajustes {
         segundosSegundoAviso = Self.limitar(d.integer(forKey: K.segundosSegundoAviso), 3, 120, 10)
         vozActiva = d.bool(forKey: K.vozActiva)
         tonoActivo = d.bool(forKey: K.tonoActivo)
-        plantilla = Formato.plantillaLegible(d.string(forKey: K.plantilla) ?? Formato.plantillaFinPista)
+        // La frase original guardada en español se muestra en el idioma de la app.
+        let guardada = Formato.plantillaLegible(d.string(forKey: K.plantilla) ?? Formato.plantillaFinPista)
+        plantilla = Formato.plantillaParaMostrar(guardada)
         tempoActivo = d.bool(forKey: K.tempoActivo)
         tempoIncluirPitch = d.bool(forKey: K.tempoIncluirPitch)
         tempoComparar = d.bool(forKey: K.tempoComparar)
@@ -412,11 +414,13 @@ final class Ajustes {
 
 extension Ajustes {
     /// Los nombres de las escenas guardados, completados hasta `EscenasLuces.cantidad`.
-    /// Un nombre vacío vuelve a «Escena N».
+    /// Un nombre vacío vuelve a «Escena N». El nombre por omisión guardado en otro idioma
+    /// («Escena 3» o «Scene 3») se muestra en el idioma actual.
     nonisolated static func leerEscenas(_ guardadas: [String]?) -> [String] {
         (0..<EscenasLuces.cantidad).map { i in
             let t = (guardadas ?? []).indices.contains(i) ? (guardadas ?? [])[i].trimmingCharacters(in: .whitespacesAndNewlines) : ""
-            return t.isEmpty ? EscenasLuces.nombrePorOmision(i) : String(t.prefix(40))
+            let porOmision = ["Escena \(i + 1)", "Scene \(i + 1)"]
+            return t.isEmpty || porOmision.contains(t) ? EscenasLuces.nombrePorOmision(i) : String(t.prefix(40))
         }
     }
 

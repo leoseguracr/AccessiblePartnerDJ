@@ -36,9 +36,14 @@ struct VigilanteFinPista {
             var s = seguimiento[d.numero] ?? Seguimiento()
             defer { seguimiento[d.numero] = s }
 
-            // Canción nueva: se rearman los dos avisos.
+            // Canción nueva: se rearman los dos avisos. Si solo se completó un dato de la misma
+            // canción (el artista llegó después), no: se repetiría un aviso ya dicho.
             if s.identidad != d.identidadCancion {
-                s = Seguimiento(identidad: d.identidadCancion)
+                if d.esLaMismaCancion(que: s.identidad) {
+                    s.identidad = d.identidadCancion
+                } else {
+                    s = Seguimiento(identidad: d.identidadCancion)
+                }
             }
 
             guard let restante = d.restante else {

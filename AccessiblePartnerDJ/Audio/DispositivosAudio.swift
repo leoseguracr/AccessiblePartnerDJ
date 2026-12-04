@@ -29,7 +29,7 @@ enum DispositivosAudio {
         for id in ids {
             let canales = canalesDeSalida(id)
             guard canales > 0 else { continue }
-            let nombre = texto(id, kAudioObjectPropertyName) ?? "Dispositivo \(id)"
+            let nombre = texto(id, kAudioObjectPropertyName) ?? String(localized: "Dispositivo \(id)")
             let uid = texto(id, kAudioDevicePropertyDeviceUID) ?? ""
             guard !uid.isEmpty else { continue }
             resultado.append(DispositivoSalida(id: id, uid: uid, nombre: nombre, canales: canales))

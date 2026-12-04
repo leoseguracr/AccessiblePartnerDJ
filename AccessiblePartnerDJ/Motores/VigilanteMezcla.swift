@@ -106,11 +106,11 @@ struct VigilanteMezcla {
         var frases: [String] = []
         if !porFader.isEmpty {
             let nombres = Formato.lista(porFader.map(Formato.nombreDisco))
-            frases.append(porFader.count == 1 ? "el \(nombres) suena con el fader abajo" : "\(nombres) suenan con el fader abajo")
+            frases.append(porFader.count == 1 ? String(localized: "el \(nombres) suena con el fader abajo") : String(localized: "\(nombres) suenan con el fader abajo"))
         }
         if !porCrossfader.isEmpty {
             let nombres = Formato.lista(porCrossfader.map(Formato.nombreDisco))
-            frases.append(porCrossfader.count == 1 ? "el crossfader corta el \(nombres)" : "el crossfader corta \(nombres)")
+            frases.append(porCrossfader.count == 1 ? String(localized: "el crossfader corta el \(nombres)") : String(localized: "el crossfader corta \(nombres)"))
         }
         return frases
     }
@@ -119,11 +119,11 @@ struct VigilanteMezcla {
         switch alerta {
         case .silencio(let discos, let porCrossfader):
             let porFader = discos.filter { !porCrossfader.contains($0) }
-            return "Silencio: " + frasesCerrados(porFader: porFader, porCrossfader: porCrossfader).joined(separator: " y ") + "."
+            return String(localized: "Silencio: ") + frasesCerrados(porFader: porFader, porCrossfader: porCrossfader).joined(separator: String(localized: " y ")) + "."
         case .saturacion(let n):
-            return "\(Formato.nombreDisco(n)) satura."
+            return String(localized: "\(Formato.nombreDisco(n)) satura.")
         case .sinRelevo(let n, let s):
-            return "\(Formato.nombreDisco(n)) termina en \(Formato.tiempoHablado(Double(s))) y no hay otro disco listo."
+            return String(localized: "\(Formato.nombreDisco(n)) termina en \(Formato.tiempoHablado(Double(s))) y no hay otro disco listo.")
         }
     }
 }
@@ -227,7 +227,7 @@ struct VigilanteEfectos {
 
             if c.loops {
                 if let activo = ahora.loopActivo, activo != antes.loopActivo, antes.loopActivo != nil || activo {
-                    partes.append(activo ? Self.textoLoop(ahora.loopTiempos) : "loop quitado")
+                    partes.append(activo ? Self.textoLoop(ahora.loopTiempos) : String(localized: "loop quitado"))
                 } else if ahora.loopActivo == true, let t = ahora.loopTiempos, t != antes.loopTiempos {
                     partes.append(Self.textoLoop(t))
                 }
@@ -240,8 +240,8 @@ struct VigilanteEfectos {
                     // ranura, estaba apagada (comprobado con djay real el 3 de diciembre de 2026).
                     let p = antes.efectos[ranura] ?? EfectoDisco()
                     guard p.activo != e.activo else { continue }
-                    let nombre = e.tipo.isEmpty ? "efecto \(ranura)" : Self.nombreEfecto(e.tipo)
-                    partes.append("\(nombre) \(e.activo ? "activado" : "desactivado")")
+                    let nombre = e.tipo.isEmpty ? String(localized: "efecto \(ranura)") : Self.nombreEfecto(e.tipo)
+                    partes.append(e.activo ? String(localized: "\(nombre) activado") : String(localized: "\(nombre) desactivado"))
                 }
             }
 
@@ -251,12 +251,9 @@ struct VigilanteEfectos {
                     // estaba sin solo y sin silenciar (con djay real, el solo de voces no se avisaba).
                     guard let n = ahora.neural[clave] else { continue }
                     let p = antes.neural[clave] ?? ParteNeural()
-                    let parte = Self.nombreParte(clave)
-                    if n.solo != p.solo { partes.append(n.solo ? "solo \(parte.nombre)" : "sin solo de \(parte.nombre)") }
-                    if n.silenciada != p.silenciada {
-                        let vuelve = [parte.plural ? "vuelven" : "vuelve", parte.articulo, parte.nombre].filter { !$0.isEmpty }
-                        partes.append(n.silenciada ? "sin \(parte.nombre)" : vuelve.joined(separator: " "))
-                    }
+                    let parte = Self.frasesParte(clave)
+                    if n.solo != p.solo { partes.append(n.solo ? parte.solo : parte.sinSolo) }
+                    if n.silenciada != p.silenciada { partes.append(n.silenciada ? parte.sin : parte.vuelve) }
                 }
             }
             if !partes.isEmpty { avisos.append((d.numero, partes.joined(separator: ", "))) }
@@ -266,28 +263,52 @@ struct VigilanteEfectos {
 
     static func textoLoop(_ tiempos: Double?) -> String {
         // Valores absurdos (un loop de 1e-300 o de 1e300 tiempos) no deben cerrar la app al pasarlos a entero.
-        guard let t = tiempos, t.isFinite, t >= 1.0 / 64, t <= 10_000 else { return "loop activado" }
+        guard let t = tiempos, t.isFinite, t >= 1.0 / 64, t <= 10_000 else { return String(localized: "loop activado") }
         if t < 1 {
             switch Int((1 / t).rounded()) {
-            case 2: return "loop de medio tiempo"
-            case 4: return "loop de un cuarto de tiempo"
-            case 8: return "loop de un octavo de tiempo"
-            case let n: return "loop de un tiempo dividido en \(n)"
+            case 2: return String(localized: "loop de medio tiempo")
+            case 4: return String(localized: "loop de un cuarto de tiempo")
+            case 8: return String(localized: "loop de un octavo de tiempo")
+            case let n: return String(localized: "loop de un tiempo dividido en \(n)")
             }
         }
         let n = Int(t.rounded())
-        return n == 1 ? "loop de 1 tiempo" : "loop de \(n) tiempos"
+        return n == 1 ? String(localized: "loop de 1 tiempo") : String(localized: "loop de \(n) tiempos")
     }
 
-    /// Nombre de una parte de Neural Mix en español, con su artículo para que la frase concuerde.
-    static func nombreParte(_ clave: String) -> (nombre: String, articulo: String, plural: Bool) {
+    /// Las frases de una parte de Neural Mix, completas para que concuerden en cada idioma
+    /// («vuelven las voces», «vuelve el bajo»).
+    struct FrasesParte: Equatable {
+        let solo: String
+        let sinSolo: String
+        let sin: String
+        let vuelve: String
+    }
+
+    static func frasesParte(_ clave: String) -> FrasesParte {
         let c = clave.lowercased()
-        if c.contains("vocal") || c.contains("acapp") { return ("voces", "las", true) }
-        if c.contains("drum") { return ("batería", "la", false) }
-        if c.contains("bass") { return ("bajo", "el", false) }
-        if c.contains("harmon") { return ("armonía", "la", false) }
-        if c.contains("instrument") { return ("instrumental", "el", false) }
-        return (clave, "", false)
+        if c.contains("vocal") || c.contains("acapp") {
+            return FrasesParte(solo: String(localized: "solo voces"), sinSolo: String(localized: "sin solo de voces"),
+                               sin: String(localized: "sin voces"), vuelve: String(localized: "vuelven las voces"))
+        }
+        if c.contains("drum") {
+            return FrasesParte(solo: String(localized: "solo batería"), sinSolo: String(localized: "sin solo de batería"),
+                               sin: String(localized: "sin batería"), vuelve: String(localized: "vuelve la batería"))
+        }
+        if c.contains("bass") {
+            return FrasesParte(solo: String(localized: "solo bajo"), sinSolo: String(localized: "sin solo de bajo"),
+                               sin: String(localized: "sin bajo"), vuelve: String(localized: "vuelve el bajo"))
+        }
+        if c.contains("harmon") {
+            return FrasesParte(solo: String(localized: "solo armonía"), sinSolo: String(localized: "sin solo de armonía"),
+                               sin: String(localized: "sin armonía"), vuelve: String(localized: "vuelve la armonía"))
+        }
+        if c.contains("instrument") {
+            return FrasesParte(solo: String(localized: "solo instrumental"), sinSolo: String(localized: "sin solo de instrumental"),
+                               sin: String(localized: "sin instrumental"), vuelve: String(localized: "vuelve el instrumental"))
+        }
+        return FrasesParte(solo: String(localized: "solo \(clave)"), sinSolo: String(localized: "sin solo de \(clave)"),
+                           sin: String(localized: "sin \(clave)"), vuelve: String(localized: "vuelve \(clave)"))
     }
 
     /// Los efectos de djay llegan con su nombre en inglés: se dejan como están (Echo, Flanger...).
@@ -331,20 +352,22 @@ enum Cuadre {
         var partes: [String] = []
         let bpm = abs(r.diferenciaBPM)
         if bpm < 0.05 {
-            partes.append("mismo tempo")
+            partes.append(String(localized: "mismo tempo"))
         } else {
-            partes.append("\(Formato.numero(bpm, decimales: bpm < 1 ? 2 : 1)) BPM más \(r.diferenciaBPM > 0 ? "rápido" : "lento")")
+            let cifra = Formato.numero(bpm, decimales: bpm < 1 ? 2 : 1)
+            partes.append(r.diferenciaBPM > 0 ? String(localized: "\(cifra) BPM más rápido") : String(localized: "\(cifra) BPM más lento"))
         }
         let ms = abs(r.desfaseMs)
         if ms < toleranciaMs {
-            partes.append("en fase")
+            partes.append(String(localized: "en fase"))
         } else {
-            partes.append("\(r.desfaseMs > 0 ? "adelantado" : "atrasado") \(Int(ms.rounded())) milisegundos")
+            let cifra = Int(ms.rounded())
+            partes.append(r.desfaseMs > 0 ? String(localized: "adelantado \(cifra) milisegundos") : String(localized: "atrasado \(cifra) milisegundos"))
         }
         if r.tiemposCorridos != 0 {
             let n = abs(r.tiemposCorridos)
-            partes.append("corrido \(n) \(n == 1 ? "tiempo" : "tiempos") en el compás")
+            partes.append(n == 1 ? String(localized: "corrido 1 tiempo en el compás") : String(localized: "corrido \(n) tiempos en el compás"))
         }
-        return "\(Formato.nombreDisco(entrante)) contra el \(Formato.nombreDisco(principal)): " + partes.joined(separator: ", ") + "."
+        return String(localized: "\(Formato.nombreDisco(entrante)) contra el \(Formato.nombreDisco(principal)): ") + partes.joined(separator: ", ") + "."
     }
 }

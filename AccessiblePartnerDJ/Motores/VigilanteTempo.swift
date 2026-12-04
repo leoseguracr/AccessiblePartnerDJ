@@ -38,6 +38,10 @@ struct VigilanteTempo {
                 continue
             }
 
+            // Solo se completó un dato de la misma canción: se sigue con lo que se llevaba.
+            if s.identidad != d.identidadCancion, s.avisado != 0, d.esLaMismaCancion(que: s.identidad) {
+                s.identidad = d.identidadCancion
+            }
             // Canción nueva (o primera lectura): se toma su tempo como punto de partida, sin avisar.
             if s.identidad != d.identidadCancion || s.avisado == 0 {
                 s = Seguimiento(identidad: d.identidadCancion, ultimoBPM: d.bpm,

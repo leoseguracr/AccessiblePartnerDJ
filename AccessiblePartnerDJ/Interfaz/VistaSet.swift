@@ -24,12 +24,12 @@ struct VistaSet: View {
                     HStack {
                         Button("Terminar el set") { modelo.terminarSet() }
                             .disabled(!modelo.setEnCurso)
-                            .ayuda("Cierra el set ahora y guarda el archivo. \(textoAtajo)")
+                            .ayuda(String(localized: "Cierra el set ahora y guarda el archivo. \(textoAtajo)"))
                         Button("Copiar para YouTube") { modelo.copiarParaYouTube() }
                             .disabled(cantidad == 0)
-                            .ayuda("Copia los capítulos, una línea por canción, para pegarlos en la descripción del video.")
+                            .ayuda(String(localized: "Copia los capítulos, una línea por canción, para pegarlos en la descripción del video."))
                         Button("Abrir la carpeta de registros") { modelo.abrirCarpetaSets() }
-                            .ayuda("Abre en el Finder la carpeta Música, \(GuardadoSets.nombreCarpeta).")
+                            .ayuda(String(localized: "Abre en el Finder la carpeta Música, \(GuardadoSets.nombreCarpeta)."))
                     }
                     // El texto visible queda fuera del control; VoiceOver lee el control una sola vez.
                     HStack {
@@ -40,12 +40,12 @@ struct VistaSet: View {
                             .labelsHidden()
                             .frame(width: 70)
                             .multilineTextAlignment(.trailing)
-                            .ayuda("Escribe los segundos y pulsa Retorno. \(ayudaDesfase)")
+                            .ayuda(String(localized: "Escribe los segundos y pulsa Retorno. \(ayudaDesfase)"))
                         Stepper("Desfase del video", value: desfase,
                                 in: -TextoSet.desfaseMaximo...TextoSet.desfaseMaximo)
                             .labelsHidden()
                             .accessibilityValue(textoDesfase)
-                            .ayuda("Flecha arriba o abajo cambia de 1 en 1 segundo. \(ayudaDesfase)")
+                            .ayuda(String(localized: "Flecha arriba o abajo cambia de 1 en 1 segundo. \(ayudaDesfase)"))
                     }
                     .disabled(modelo.setMostrado == nil)
                 } header: {
@@ -54,7 +54,7 @@ struct VistaSet: View {
 
                 Section {
                     Toggle("Anotar las canciones del set", isOn: $ajustes.registroSetActivo)
-                        .ayuda("Una canción se anota cuando es la que más se oye durante 30 segundos seguidos. El set termina solo tras 5 minutos sin música.")
+                        .ayuda(String(localized: "Una canción se anota cuando es la que más se oye durante 30 segundos seguidos. El set termina solo tras 5 minutos sin música."))
                 } footer: {
                     Text("Necesita OSC de djay. Cada set se guarda como texto en Música, \(GuardadoSets.nombreCarpeta), y se vuelve a escribir con cada canción nueva.")
                 }
@@ -112,12 +112,12 @@ struct VistaSet: View {
 
     private var textoEstado: String {
         guard let s = modelo.setMostrado else {
-            return ajustes.registroSetActivo ? "Sin set todavía." : "El registro del set está apagado."
+            return ajustes.registroSetActivo ? String(localized: "Sin set todavía.") : String(localized: "El registro del set está apagado.")
         }
         if modelo.setEnCurso {
-            return "Set en curso desde las \(TextoSet.hora(s.inicio)), \(TextoSet.cantidad(s.canciones.count))."
+            return String(localized: "Set en curso desde las \(TextoSet.hora(s.inicio)), \(TextoSet.cantidad(s.canciones.count)).")
         }
-        return "Último set: \(TextoSet.resumen(s))."
+        return String(localized: "Último set: \(TextoSet.resumen(s)).")
     }
 
     private var desfase: Binding<Int> {
@@ -130,11 +130,11 @@ struct VistaSet: View {
     }
 
     private var ayudaDesfase: String {
-        "Se suma a cada capítulo menos el primero: positivo si empezaste a grabar el video antes que la música, negativo si empezaste después."
+        String(localized: "Se suma a cada capítulo menos el primero: positivo si empezaste a grabar el video antes que la música, negativo si empezaste después.")
     }
 
     private var textoAtajo: String {
         let t = ajustes.atajosTeclas[.terminarSet] ?? ""
-        return t.isEmpty ? "" : "Atajo global: \(ajustes.atajosModificadores.titulo) + \(t)."
+        return t.isEmpty ? "" : String(localized: "Atajo global: \(ajustes.atajosModificadores.titulo) + \(t).")
     }
 }

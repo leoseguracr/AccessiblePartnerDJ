@@ -61,6 +61,10 @@ struct VigilanteSecciones {
             var p = pistas[d.numero] ?? Pista()
             defer { pistas[d.numero] = p }
 
+            // Solo se completó un dato de la misma canción: no es una canción nueva.
+            if d.identidadCancion != p.identidad, d.esLaMismaCancion(que: p.identidad) {
+                p.identidad = d.identidadCancion
+            }
             // Canción nueva: se olvida todo, y su primera sección se toma sin avisar.
             if d.identidadCancion != p.identidad {
                 let nivel = p.nivel

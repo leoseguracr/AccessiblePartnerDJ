@@ -85,7 +85,27 @@ struct EstadoDisco: Sendable, Equatable {
 
     /// Identifica la canción cargada, para saber cuándo cambia.
     var identidadCancion: String {
-        "\(cargada)|\(titulo)|\(artista)|\(duracion.isFinite ? Int(duracion.rounded()) : 0)"
+        "\(cargada)|\(titulo)|\(artista)|\(duracionEntera)"
+    }
+
+    private var duracionEntera: Int { duracion.isFinite ? Int(duracion.rounded()) : 0 }
+
+    /// La identidad anterior es esta misma canción con algún dato que todavía faltaba: djay, o la
+    /// lectura de su pantalla, completan después el artista, el título o la duración. No es una
+    /// canción nueva y los vigilantes no deben olvidar lo que llevaban (un tempo a medio avisar,
+    /// el aviso de fin ya dicho). La anterior debe tener al menos el título o la duración.
+    func esLaMismaCancion(que anterior: String) -> Bool {
+        if anterior == identidadCancion { return true }
+        for c in [cargada, false] {
+            for t in [titulo, ""] {
+                for a in [artista, ""] {
+                    for d in [duracionEntera, 0] where !t.isEmpty || d != 0 {
+                        if anterior == "\(c)|\(t)|\(a)|\(d)" { return true }
+                    }
+                }
+            }
+        }
+        return false
     }
 
     var tieneCancion: Bool { cargada || duracion > 0 || restanteDirecto != nil }
@@ -267,8 +287,12 @@ enum DecodificadorDjay {
 /// Tonalidades según la numeración de djay: los pares son mayores desde Do, subiendo de semitono
 /// en semitono; los impares son la relativa menor de la mayor anterior.
 enum Tonalidad {
-    private static let notas = ["Do", "Re bemol", "Re", "Mi bemol", "Mi", "Fa",
-                                "Fa sostenido", "Sol", "La bemol", "La", "Si bemol", "Si"]
+    /// Los nombres de las notas en el idioma de la app (en inglés se usan las letras).
+    private static let notasEspanol = ["Do", "Re bemol", "Re", "Mi bemol", "Mi", "Fa",
+                                       "Fa sostenido", "Sol", "La bemol", "La", "Si bemol", "Si"]
+    private static let notasIngles = ["C", "D flat", "D", "E flat", "E", "F",
+                                      "F sharp", "G", "A flat", "A", "B flat", "B"]
+    private static var notas: [String] { Idioma.esEspanol ? notasEspanol : notasIngles }
 
     /// Convierte la tonalidad que muestra djay en su interfaz a la numeración de djay.
     /// Acepta las tres notaciones de djay: Camelot ("5 A", "8B"), Open Key ("1d", "10m")
@@ -313,10 +337,10 @@ enum Tonalidad {
         /// «Combina con el Disco 1», etc.
         func frase(con otro: String) -> String {
             switch self {
-            case .misma: return "Misma tonalidad que el \(otro)"
-            case .relativa: return "Combina con el \(otro): es su relativa"
-            case .vecina: return "Combina con el \(otro)"
-            case .choca: return "No combina con el \(otro)"
+            case .misma: return String(localized: "Misma tonalidad que el \(otro)")
+            case .relativa: return String(localized: "Combina con el \(otro): es su relativa")
+            case .vecina: return String(localized: "Combina con el \(otro)")
+            case .choca: return String(localized: "No combina con el \(otro)")
             }
         }
     }
@@ -334,9 +358,9 @@ enum Tonalidad {
         guard let n = numero, n >= 0, n < 24 else { return nil }
         let raizMayor = n / 2
         if n % 2 == 0 {
-            return "\(notas[raizMayor]) mayor"
+            return String(localized: "\(notas[raizMayor]) mayor")
         }
         let raizMenor = (raizMayor + 9) % 12
-        return "\(notas[raizMenor]) menor"
+        return String(localized: "\(notas[raizMenor]) menor")
     }
 }

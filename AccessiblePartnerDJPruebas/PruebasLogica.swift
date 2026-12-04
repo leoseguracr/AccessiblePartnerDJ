@@ -210,6 +210,18 @@ final class PruebasFinPista: XCTestCase {
         XCTAssertEqual(v.revisar([disco(restante: 27, titulo: "B")], configuracion: c).count, 1)
     }
 
+    func testElArtistaQueLlegaDespuesNoRepiteElAviso() {
+        var v = VigilanteFinPista()
+        let c = VigilanteFinPista.Configuracion()
+        _ = v.revisar([disco(restante: 31)], configuracion: c)
+        XCTAssertEqual(v.revisar([disco(restante: 30)], configuracion: c).count, 1)
+        var conArtista = disco(restante: 29)
+        conArtista.artista = "Artista"
+        XCTAssertTrue(v.revisar([conArtista], configuracion: c).isEmpty)
+        conArtista.tiempo += 1
+        XCTAssertTrue(v.revisar([conArtista], configuracion: c).isEmpty)
+    }
+
     func testDiscoNoVigilado() {
         var v = VigilanteFinPista()
         var c = VigilanteFinPista.Configuracion()
@@ -262,6 +274,36 @@ final class PruebasTempo: XCTestCase {
         _ = v.revisar([disco(120)], ahora: t0, configuracion: c)
         _ = v.revisar([disco(128, titulo: "B")], ahora: t0 + 0.1, configuracion: c)
         XCTAssertTrue(v.revisar([disco(128, titulo: "B")], ahora: t0 + 2, configuracion: c).isEmpty)
+    }
+
+    func testElArtistaQueLlegaDespuesNoBorraElCambio() {
+        // La app completa el artista leyendo la pantalla de djay justo mientras se mueve el pitch.
+        var v = VigilanteTempo()
+        let c = VigilanteTempo.Configuracion()
+        let t0 = Date(timeIntervalSince1970: 1_000)
+        _ = v.revisar([disco(120)], ahora: t0, configuracion: c)
+        _ = v.revisar([disco(122.4)], ahora: t0 + 0.2, configuracion: c)
+        var completo = disco(122.4)
+        completo.artista = "Artista"
+        XCTAssertTrue(v.revisar([completo], ahora: t0 + 0.5, configuracion: c).isEmpty)
+        XCTAssertEqual(v.revisar([completo], ahora: t0 + 1.2, configuracion: c), [.init(disco: 2, bpm: 122.4)])
+    }
+
+    func testMismaCancionConDatosCompletados() {
+        var d = disco(120)
+        let soloTitulo = d.identidadCancion
+        d.artista = "Artista"
+        XCTAssertTrue(d.esLaMismaCancion(que: soloTitulo))
+        XCTAssertTrue(d.esLaMismaCancion(que: d.identidadCancion))
+        // Otro artista, otro título o un disco que estaba vacío: canción nueva.
+        var otro = d
+        otro.artista = "Otro"
+        XCTAssertFalse(otro.esLaMismaCancion(que: d.identidadCancion))
+        otro = d
+        otro.titulo = "B"
+        XCTAssertFalse(otro.esLaMismaCancion(que: d.identidadCancion))
+        XCTAssertFalse(d.esLaMismaCancion(que: EstadoDisco(numero: 2).identidadCancion))
+        XCTAssertFalse(d.esLaMismaCancion(que: ""))
     }
 
     func testDesactivadoNoAvisa() {

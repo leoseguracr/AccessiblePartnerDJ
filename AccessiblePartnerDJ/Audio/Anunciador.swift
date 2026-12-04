@@ -162,6 +162,6 @@ final class Anunciador {
         if !ajustes.vozIdentificador.isEmpty, let v = AVSpeechSynthesisVoice(identifier: ajustes.vozIdentificador) {
             return v
         }
-        return AVSpeechSynthesisVoice(language: AVSpeechSynthesisVoice.currentLanguageCode())
+        return AVSpeechSynthesisVoice(language: Idioma.idiomaVoz)
     }
 }

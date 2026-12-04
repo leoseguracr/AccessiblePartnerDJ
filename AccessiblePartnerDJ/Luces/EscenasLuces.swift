@@ -13,7 +13,7 @@ enum EscenasLuces {
         return notaPrimeraEscena + UInt8(escena)
     }
 
-    static func nombrePorOmision(_ escena: Int) -> String { "Escena \(escena + 1)" }
+    static func nombrePorOmision(_ escena: Int) -> String { String(localized: "Escena \(escena + 1)") }
 }
 
 /// Efectos que se encienden y se apagan (en SoundSwitch suelen funcionar mientras se mantienen).
@@ -23,9 +23,9 @@ enum EfectoLuces: String, CaseIterable, Identifiable, Sendable {
 
     var titulo: String {
         switch self {
-        case .estrobo: return "Estrobo"
-        case .apagon: return "Apagón"
-        case .humo: return "Humo"
+        case .estrobo: return String(localized: "Estrobo")
+        case .apagon: return String(localized: "Apagón")
+        case .humo: return String(localized: "Humo")
         }
     }
 
@@ -46,12 +46,12 @@ enum SeccionLuces: String, CaseIterable, Identifiable, Sendable {
     /// Como la escribe djay.
     var titulo: String {
         switch self {
-        case .intro: return "Intro"
-        case .groove: return "Groove"
-        case .buildup: return "Buildup"
-        case .drop: return "Drop"
-        case .breakdown: return "Breakdown"
-        case .outro: return "Outro"
+        case .intro: return String(localized: "Intro")
+        case .groove: return String(localized: "Groove")
+        case .buildup: return String(localized: "Buildup")
+        case .drop: return String(localized: "Drop")
+        case .breakdown: return String(localized: "Breakdown")
+        case .outro: return String(localized: "Outro")
         }
     }
 

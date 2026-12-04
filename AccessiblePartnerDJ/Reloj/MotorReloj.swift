@@ -149,9 +149,9 @@ final class MotorReloj: @unchecked Sendable {
         var error: String?
         if estado == noErr {
             let p = MIDIOutputPortCreate(cliente, "Reloj" as CFString, &puerto)
-            if p != noErr { error = "No se pudo abrir la salida MIDI (error \(p))." }
+            if p != noErr { error = String(localized: "No se pudo abrir la salida MIDI (error \(p)).") }
         } else {
-            error = "No se pudo abrir CoreMIDI (error \(estado))."
+            error = String(localized: "No se pudo abrir CoreMIDI (error \(estado)).")
         }
         // Link empieza apagado: la guardia lo activa cuando otra app ya está en la sesión.
         link = SesionLink(tempo: 120)
@@ -289,7 +289,7 @@ final class MotorReloj: @unchecked Sendable {
                 proximoIntentoVigia = t + 10
                 registro.error("No se pudo abrir la vigía de Link: \(String(describing: fallo), privacy: .public)")
                 candado.withLock {
-                    $0.errorLink = "No se pudo vigilar Ableton Link en la red. El tempo sale de djay por OSC."
+                    $0.errorLink = String(localized: "No se pudo vigilar Ableton Link en la red. El tempo sale de djay por OSC.")
                 }
             }
         } else if !quiere, let v = vigia {
@@ -363,7 +363,7 @@ final class MotorReloj: @unchecked Sendable {
            let texto = valor?.takeRetainedValue() as String?, !texto.isEmpty {
             return texto
         }
-        return "Equipo MIDI"
+        return String(localized: "Equipo MIDI")
     }
 
     // MARK: - Hilo del reloj

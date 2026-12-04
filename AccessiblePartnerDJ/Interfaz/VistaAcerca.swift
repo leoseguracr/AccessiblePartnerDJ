@@ -17,7 +17,7 @@ struct VistaAcerca: View {
     private var version: String {
         let v = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
         let b = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
-        return "Versión \(v) (\(b))"
+        return String(localized: "Versión \(v) (\(b))")
     }
 
     var body: some View {
@@ -36,7 +36,7 @@ struct VistaAcerca: View {
                 Text("Creada por DJ Leo, The King of the Beats").font(.headline)
                 if let sitio = URL(string: "https://www.djleocr.com") {
                     Link("djleocr.com", destination: sitio)
-                        .ayuda("Abre el sitio web de DJ Leo.")
+                        .ayuda(String(localized: "Abre el sitio web de DJ Leo."))
                 }
                 Divider()
                 Text("djay Pro es una marca registrada de Algoriddim. Accessible Partner DJ es una app independiente, sin afiliación con Algoriddim.")

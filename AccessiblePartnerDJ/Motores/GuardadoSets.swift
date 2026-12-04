@@ -53,7 +53,7 @@ final class GuardadoSets: Sendable {
             try FileManager.default.createDirectory(at: carpeta, withIntermediateDirectories: true)
             return nil
         } catch {
-            return "No se pudo crear la carpeta \(Self.nombreCarpeta) en Música: \(error.localizedDescription)"
+            return String(localized: "No se pudo crear la carpeta \(Self.nombreCarpeta) en Música: \(error.localizedDescription)")
         }
     }
 
@@ -63,7 +63,7 @@ final class GuardadoSets: Sendable {
 
     private static func escribir(_ set: SetDJ, en carpeta: URL) -> String? {
         guard !set.archivo.isEmpty, !set.archivo.contains("/") else {
-            return "El set no tiene un nombre de archivo válido."
+            return String(localized: "El set no tiene un nombre de archivo válido.")
         }
         do {
             try FileManager.default.createDirectory(at: carpeta, withIntermediateDirectories: true)
@@ -71,7 +71,7 @@ final class GuardadoSets: Sendable {
             try Data(TextoSet.archivo(set).utf8).write(to: destino, options: .atomic)
             return nil
         } catch {
-            return "No se pudo guardar el set en Música, \(nombreCarpeta): \(error.localizedDescription)"
+            return String(localized: "No se pudo guardar el set en Música, \(nombreCarpeta): \(error.localizedDescription)")
         }
     }
 }

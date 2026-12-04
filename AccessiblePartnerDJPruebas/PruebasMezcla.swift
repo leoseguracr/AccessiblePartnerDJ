@@ -289,10 +289,11 @@ final class PruebasMezcla: XCTestCase {
 
     func testNeuralMixConNombresEnMinusculas() {
         // djay real envía las partes en minúsculas: /djay/turntable1/neuralmix/vocals/solo
-        XCTAssertEqual(VigilanteEfectos.nombreParte("vocals").nombre, "voces")
-        XCTAssertEqual(VigilanteEfectos.nombreParte("drums").nombre, "batería")
-        XCTAssertEqual(VigilanteEfectos.nombreParte("harmonic").nombre, "armonía")
-        XCTAssertEqual(VigilanteEfectos.nombreParte("bass").nombre, "bajo")
+        XCTAssertEqual(VigilanteEfectos.frasesParte("vocals").vuelve, "vuelven las voces")
+        XCTAssertEqual(VigilanteEfectos.frasesParte("drums").sin, "sin batería")
+        XCTAssertEqual(VigilanteEfectos.frasesParte("harmonic").solo, "solo armonía")
+        XCTAssertEqual(VigilanteEfectos.frasesParte("bass").vuelve, "vuelve el bajo")
+        XCTAssertEqual(VigilanteEfectos.frasesParte("Vocals").sinSolo, "sin solo de voces")
     }
 
     func testSinRelevo() {

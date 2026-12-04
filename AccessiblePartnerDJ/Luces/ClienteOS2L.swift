@@ -288,8 +288,8 @@ final class ClienteOS2L: @unchecked Sendable {
 
     private static func texto(_ error: NWError) -> String {
         if case .dns(let codigo) = error, codigo == -65570 {
-            return "macOS no le dio permiso de red local a la app. Actívalo en Ajustes del Sistema, Privacidad y seguridad, Red local."
+            return String(localized: "macOS no le dio permiso de red local a la app. Actívalo en Ajustes del Sistema, Privacidad y seguridad, Red local.")
         }
-        return "No se pudo buscar SoundSwitch en la red local (\(error.localizedDescription))."
+        return String(localized: "No se pudo buscar SoundSwitch en la red local (\(error.localizedDescription)).")
     }
 }

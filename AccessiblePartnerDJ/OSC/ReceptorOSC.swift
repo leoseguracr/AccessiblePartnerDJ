@@ -75,7 +75,7 @@ final class ReceptorOSC: @unchecked Sendable {
     private func iniciarEnCola(puerto: UInt16) {
         puertoActual = puerto
         guard let puertoNW = NWEndpoint.Port(rawValue: puerto), puerto > 0 else {
-            informar(.error("Puerto no válido: \(puerto)"))
+            informar(.error(String(localized: "Puerto no válido: \(puerto)")))
             return
         }
         let parametros = NWParameters.udp

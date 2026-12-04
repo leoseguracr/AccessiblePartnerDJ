@@ -11,7 +11,7 @@ struct VistaLuces: View {
             Section {
                 Toggle("Enviar el ritmo y la mezcla a SoundSwitch", isOn: $ajustes.lucesOS2L)
                     .onChange(of: ajustes.lucesOS2L) { modelo.aplicarLuces() }
-                    .ayuda("SoundSwitch recibe cada tiempo del disco que más se oye, su tempo y qué discos se oyen, y sus luces siguen la mezcla de djay.")
+                    .ayuda(String(localized: "SoundSwitch recibe cada tiempo del disco que más se oye, su tempo y qué discos se oyen, y sus luces siguen la mezcla de djay."))
                 Text(modelo.textoSoundSwitch)
                     .font(.callout)
                     .foregroundStyle(.secondary)
@@ -24,7 +24,7 @@ struct VistaLuces: View {
                             in: 0...(Ajustes.opcionesAdelantoLuces.last ?? 200), step: 10)
                         .labelsHidden()
                         .accessibilityValue(textoAdelanto)
-                        .ayuda("Si las luces cambian un poco después del golpe, adelanta los tiempos. Flecha arriba o abajo cambia de 10 en 10 milisegundos.")
+                        .ayuda(String(localized: "Si las luces cambian un poco después del golpe, adelanta los tiempos. Flecha arriba o abajo cambia de 10 en 10 milisegundos."))
                 }
                 .disabled(!ajustes.lucesOS2L)
             } header: {
@@ -36,7 +36,7 @@ struct VistaLuces: View {
             Section {
                 Toggle("Activar las escenas por MIDI", isOn: $ajustes.lucesMIDI)
                     .onChange(of: ajustes.lucesMIDI) { modelo.aplicarLuces() }
-                    .ayuda("Crea el puerto MIDI «\(SalidaMIDILuces.nombrePuerto)» para disparar escenas de SoundSwitch.")
+                    .ayuda(String(localized: "Crea el puerto MIDI «\(SalidaMIDILuces.nombrePuerto)» para disparar escenas de SoundSwitch."))
                 if let error = modelo.errorLuces {
                     Text(error).foregroundStyle(.orange)
                 }
@@ -45,7 +45,7 @@ struct VistaLuces: View {
                 ForEach(0..<EscenasLuces.cantidad, id: \.self) { i in
                     HStack {
                         TextField("Nombre de la escena \(i + 1)", text: nombreBinding(i))
-                            .ayuda("El nombre que dice la app al disparar esta escena.")
+                            .ayuda(String(localized: "El nombre que dice la app al disparar esta escena."))
                         Button("Disparar \(nombre(i))") { modelo.disparar(escena: i) }
                             .disabled(!ajustes.lucesMIDI)
                     }
@@ -60,7 +60,7 @@ struct VistaLuces: View {
                 ForEach(EfectoLuces.allCases) { efecto in
                     Toggle(efecto.titulo, isOn: efectoBinding(efecto))
                         .disabled(!ajustes.lucesMIDI)
-                        .ayuda("Se enciende y se queda encendido hasta que lo apagues.")
+                        .ayuda(String(localized: "Se enciende y se queda encendido hasta que lo apagues."))
                 }
             } header: {
                 Text("Efectos").encabezado()
@@ -71,7 +71,7 @@ struct VistaLuces: View {
             Section {
                 Toggle("Cambiar de escena con la sección", isOn: $ajustes.lucesAutomatico)
                     .disabled(!ajustes.lucesMIDI)
-                    .ayuda("Cuando cambia la sección del disco que más se oye, dispara la escena elegida para esa sección.")
+                    .ayuda(String(localized: "Cuando cambia la sección del disco que más se oye, dispara la escena elegida para esa sección."))
                 ForEach(SeccionLuces.allCases) { seccion in
                     Picker("Escena en \(seccion.titulo)", selection: seccionBinding(seccion)) {
                         Text("Ninguna").tag(-1)
@@ -91,7 +91,7 @@ struct VistaLuces: View {
     }
 
     private var textoAdelanto: String {
-        ajustes.lucesAdelantoMs == 0 ? "sin adelanto" : "\(ajustes.lucesAdelantoMs) milisegundos"
+        ajustes.lucesAdelantoMs == 0 ? String(localized: "sin adelanto") : String(localized: "\(ajustes.lucesAdelantoMs) milisegundos")
     }
 
     private func nombre(_ i: Int) -> String {
@@ -123,8 +123,8 @@ struct VistaLuces: View {
         let mods = ajustes.atajosModificadores.titulo
         func atajo(_ a: AccionGlobal) -> String {
             let t = ajustes.atajosTeclas[a] ?? ""
-            return t.isEmpty ? "sin atajo" : "\(mods) + \(t)"
+            return t.isEmpty ? String(localized: "sin atajo") : "\(mods) + \(t)"
         }
-        return "Atajos globales: \(atajo(.escenaSiguiente)) dispara la siguiente escena; \(atajo(.estrobo)) enciende o apaga el estrobo; \(atajo(.apagon)) el apagón."
+        return String(localized: "Atajos globales: \(atajo(.escenaSiguiente)) dispara la siguiente escena; \(atajo(.estrobo)) enciende o apaga el estrobo; \(atajo(.apagon)) el apagón.")
     }
 }

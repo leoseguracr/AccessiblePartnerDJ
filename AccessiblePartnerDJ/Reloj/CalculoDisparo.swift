@@ -12,9 +12,9 @@ enum MomentoDisparo: String, CaseIterable, Identifiable, Sendable {
 
     var titulo: String {
         switch self {
-        case .tiempo: return "En el siguiente tiempo"
-        case .compas: return "En el siguiente compás"
-        case .frase: return "En la siguiente frase"
+        case .tiempo: return String(localized: "En el siguiente tiempo")
+        case .compas: return String(localized: "En el siguiente compás")
+        case .frase: return String(localized: "En la siguiente frase")
         }
     }
 
@@ -128,18 +128,18 @@ enum CalculoDisparo {
 
     /// Lo que se dice al armar el disparo.
     static func avisoArmado(_ orden: OrdenEquipos, plan: PlanDisparo, pedido: MomentoDisparo) -> String {
-        let verbo = orden == .arrancar ? "Arranca" : "Se detiene"
+        let verbo = orden == .arrancar ? String(localized: "Arranca") : String(localized: "Se detiene")
         var texto: String
         switch plan.momento {
-        case .tiempo: texto = "\(verbo) en el siguiente tiempo"
-        case .compas: texto = "\(verbo) en el siguiente compás"
+        case .tiempo: texto = String(localized: "\(verbo) en el siguiente tiempo")
+        case .compas: texto = String(localized: "\(verbo) en el siguiente compás")
         case .frase:
             let n = plan.compasesFaltantes
-            texto = n <= 1 ? "\(verbo) en la próxima frase, en el siguiente compás"
-                           : "\(verbo) en la próxima frase, en \(n) compases"
+            texto = n <= 1 ? String(localized: "\(verbo) en la próxima frase, en el siguiente compás")
+                           : String(localized: "\(verbo) en la próxima frase, en \(n) compases")
         }
         if pedido == .frase, plan.momento != .frase {
-            texto = "Todavía no hubo un cambio de sección para contar las frases. " + texto
+            texto = String(localized: "Todavía no hubo un cambio de sección para contar las frases. ") + texto
         }
         return texto + "."
     }

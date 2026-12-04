@@ -1,0 +1,553 @@
+0||| That control was the %@, which is now unassigned.
+1||| Clock tempo: %@ BPM.
+2||| YouTube needs at least %lld to show them.
+3||| and
+4|||%@ %@ percent
+5|||%@ BPM slower
+6|||%@ BPM faster
+7|||%@ on
+8|||%@ off
+9|||%@ versus %@:
+10|||%@ off
+11|||%@ on the next bar
+12|||%@ on the next beat
+13|||%@ at the next phrase, in %lld bars
+14|||%@ at the next phrase, on the next bar
+15|||%@ on
+16|||%@ major
+17|||%@ slower than %@
+18|||%@ faster than %@
+19|||%@ minor
+20|||%@ is clipping.
+21|||%@ seconds
+22|||%@ unassigned.
+23|||%@ is playing with the fader down
+24|||%@ are playing with the fader down
+25|||%@ ends in %@ and no other deck is ready.
+26|||%@, %@
+27|||%@, control %lld on channel %lld
+28|||%@, by %@
+29|||%@, paused: %@
+30|||%@, %@ left
+31|||%@, %lld seconds left
+32|||%@. Next: %@
+33|||%@: %@
+34|||%lld songs
+35|||%lld milliseconds
+36|||%lld milliseconds early
+37|||%lld milliseconds late
+38|||%lld minutes
+39|||%lld percent
+40|||%lld percent of normal
+41|||%lld percent toward side B.
+42|||%lld seconds
+43|||%lld seconds before the end
+44|||(YouTube needs at least %lld chapters to show them.)
+45|||1 song
+46|||1 minute
+47|||1 second
+48|||1. In djay Pro, open the settings with Command + comma.
+49|||2. Go to Advanced.
+50|||3. Turn on “Enable OSC”.
+51|||4. For IP address, type 127.0.0.1.
+52|||5. For port, type %@.
+53|||8 bars
+54|||16 bars
+55|||; next, %@
+56|||Ableton Link on, with %lld apps connected: the clock follows their tempo and bar.
+57|||Ableton Link on, with 1 app connected: the clock follows its tempo and bar.
+58|||Ableton Link on, with no other apps connected: the tempo comes from the most audible deck in djay, and the bar is aligned when starting.
+59|||Ableton Link off: the tempo comes from the most audible deck in djay.
+60|||Opens the macOS prompt to give this app Accessibility permission.
+61|||Opens DJ Leo's website.
+62|||Opens the Music, %@ folder in the Finder.
+63|||Open Accessible Partner DJ
+64|||Open at login
+65|||Open the logs folder
+66|||Accessible Partner DJ
+67|||About Accessible Partner DJ
+68|||Turn on MIDI scenes
+69|||Refresh the list of outputs
+70|||Advance the clock
+71|||Advance the clock: %@
+72|||Advance the beats
+73|||Advance the beats: %@
+74|||Adds how much you raised or lowered the pitch, for example “plus 2.1 percent”.
+75|||Adds whether it ended up faster or slower than the other playing deck, and by how much.
+76|||No deck is playing right now.
+77|||Settings…
+78|||When a song is loaded
+79|||Centered.
+80|||When you press the shortcut, the devices don't start at that instant but right at this point in the music.
+81|||Warnings
+82|||Log the songs in the set
+83|||Announce when djay connects or is lost
+84|||Blackout
+85|||Appearance
+86|||Apply
+87|||Learn the %@
+88|||Learning canceled.
+89|||File: %@, in Music, %@.
+90|||Starts
+91|||Start the devices
+92|||Start or stop the MIDI devices
+93|||Start and stop
+94|||Assigned; not moved yet
+95|||This is how Accessible Partner DJ alerts sound.
+96|||Global shortcut: %@ + %@.
+97|||Global shortcuts
+98|||Global shortcuts off
+99|||Global shortcuts: %@ starts or stops; %@ stops now. Change them in Settings, Global shortcuts.
+100|||Global shortcuts: %@ says whether the incoming deck is in sync; %@ says what's audible. Change them in Settings, Global shortcuts.
+101|||Global shortcuts: %@ triggers the next scene; %@ turns the strobe on or off; %@ the blackout.
+102|||Automatic, like the system
+103|||Alerts you when a song has the chosen seconds left.
+104|||Alerts you when another part of the song begins, such as the drop or the breakdown. djay Pro 6 sends these sections.
+105|||Alerts you if the most audible deck is almost over and no other deck has a song loaded.
+106|||Alerts you if decks are playing but none is audible, because their faders are down or the crossfader cuts them, for more than 2 seconds.
+107|||Alerts you if the signal of an audible deck reaches djay's maximum.
+108|||Announce when a deck's tempo changes
+109|||Announce when the section changes
+110|||Alert when a song is about to end
+111|||Alert for
+112|||Announce the time remaining in versions before djay Pro 6
+113|||Announce Neural Mix changes
+114|||Announce effects
+115|||Announce loops
+116|||Alert if the dance floor goes silent
+117|||Alert if the track ends with no other deck ready
+118|||Alert if a deck is clipping
+119|||End-of-track alert
+120|||Alerts
+121|||Alerts for each deck on its own side
+122|||Tempo alerts
+123|||Assists
+124|||Beep at the start of each phrase
+125|||Breakdown
+126|||Buildup
+127|||Looking for SoundSwitch on this Mac and on the local network. Open it and choose VirtualDJ as the input in its preferences.
+128|||How many bars between beeps.
+129|||Each djay deck goes out through its own mixer channel and djay's faders stay up. The app reads the mixer faders over MIDI and ignores djay's.
+130|||Mute alerts
+131|||Mute the alerts
+132|||Change scene with the section
+133|||Cancel learning
+134|||Cancel the trigger
+135|||Songs
+136|||Set songs
+137|||Songs already loaded
+138|||Untitled song
+139|||Chapters copied: %@.
+140|||Chapters for YouTube:
+141|||Conflicts with djay Pro: %@. Choose another letter
+142|||Closes the set now and saves the file. %@
+143|||Light
+144|||Matches %@
+145|||Matches %@: it's its relative key
+146|||Compares with the most audible deck, using the Camelot wheel.
+147|||Compares the other playing deck with the most audible one: tempo difference and whether its beats are early or late, in milliseconds.
+148|||Compare with the other playing deck
+149|||With Ableton Link also on in djay, the clock follows djay's exact tempo and bar.
+150|||How many decimals the tempo is announced with.
+151|||With two decks playing in a mix, announcing only the most audible one avoids double alerts.
+152|||Connect the mixer to the Mac over USB. On the Xone:96, the faders of channels 1 to 4 and the crossfader send MIDI; faders A and B don't. The mixer doesn't report where a fader is until it moves: when you start, move each fader once. Until a fader's position is known, the app doesn't treat that deck as closed.
+153|||Connected to %@.
+154|||Connected to SoundSwitch
+155|||Connected to djay
+156|||Connected to djay Pro over OSC.
+157|||Connected to djay Pro over OSC. djay only sends a song's data when it's loaded: if songs were already loaded when you opened this app, load them again, or give the app Accessibility permission so it can read them.
+158|||Connecting to %@.
+159|||Connection with djay
+160|||Control + Shift + Command
+161|||Copies the chapters, one line per song, to paste into the video description.
+162|||Copy for YouTube
+163|||How to turn on OSC in djay Pro 6
+164|||How to alert
+165|||Creates the MIDI port “%@” to trigger SoundSwitch scenes.
+166|||Created by DJ Leo, The King of the Beats
+167|||Crossfader
+168|||djay crossfader
+169|||djay crossfader for %@
+170|||djay crossfader: %@
+171|||Mixer crossfader
+172|||Mixer crossfader for %@
+173|||When the section of the most audible deck changes, triggers the scene chosen for that section.
+174|||Four clicks in the last bar before the phrase; the fourth is higher.
+175|||When to start or stop
+176|||When to check for the next deck
+177|||How long before the end to check whether another deck is ready.
+178|||How long the app waits after you stop moving the pitch before announcing the tempo.
+179|||Four-beat countdown
+180|||Give Accessibility permission
+181|||It must be the same port you typed in djay. The app only listens on this Mac.
+182|||BPM decimals
+183|||Announce the pitch percentage
+184|||Announce the time remaining
+185|||Announce the scene when triggering it
+186|||Announce the section
+187|||Announce the song's details when loaded
+188|||Announce the tempos
+189|||Announce the tempos now
+190|||Say what's audible in the mix
+191|||Say what's playing
+192|||Say whether the incoming deck is in sync
+193|||Say whether the key matches
+194|||Also announce the next section
+195|||Announce tempos
+196|||Announce time remaining
+197|||All the way to side A.
+198|||All the way to side B.
+199|||Off.
+200|||Video offset
+201|||Video offset in seconds
+202|||Video offset: %@
+203|||Video offset: %@.
+204|||After pressing it, move that mixer fader up and down.
+205|||Details with the time of each song:
+206|||Stop the devices
+207|||Stop the MIDI devices now
+208|||Stop the devices now
+209|||Stopped.
+210|||Stops the devices this instant, without waiting.
+211|||Says how much time each playing deck has left. Shortcut: Command + R.
+212|||Speaks the alert. Without voice, only the tone sounds.
+213|||Announces the new tempo when you release a deck's pitch.
+214|||Announces the tempo of each deck with a song. Shortcut: Command + T.
+215|||Says the title and artist of each playing deck.
+216|||Says which decks are audible and which are playing with the fader down.
+217|||Speaks a sample phrase with the chosen voice, speed and volume.
+218|||Says “Connected to djay” when data starts arriving and alerts you if it's lost.
+219|||Deck %lld
+220|||Decks
+221|||Decks the app watches
+222|||Trigger %@
+223|||Trigger the next light scene
+224|||Trigger canceled.
+225|||Device %u
+226|||Device disconnected
+227|||Two
+228|||Where the mix happens
+229|||Drop
+230|||Effects
+231|||Effects, loops and Neural Mix
+232|||The alert sounds when you release the pitch, not while you move it. For example: “Deck 2, 126.5 BPM, plus 2.1 percent, 0.4 faster than Deck 1”. It doesn't alert when a song is loaded.
+233|||The crossfader cuts %@
+234|||The crossfader cuts %@
+235|||The side the mixer channel for this deck is assigned to.
+236|||The crossfader side this deck is assigned to in djay.
+237|||The name the app says when triggering this scene.
+238|||Port %u is in use by another app. Choose another in Settings, Connection with djay.
+239|||Port %u is in use by another app. Choose another port in Settings, Connection with djay, and set it in djay too.
+240|||The port must be a number between 1024 and 65535.
+241|||The most audible now: %@.
+242|||The set log is off.
+243|||The MIDI clock is off.
+244|||The MIDI clock is off. Turn it on in the MIDI Clock screen.
+245|||The MIDI clock isn't ready.
+246|||The clock goes to all MIDI devices connected over USB or another hardware interface. It doesn't go to other apps or to the SoundSwitch lighting controller.
+247|||The second alert must be shorter than the first to sound.
+248|||The set doesn't have a valid file name.
+249|||Choose the letter pressed with %@.
+250|||Choose whether a tone sounds, the section name is spoken, or both.
+251|||Choose your monitor headphones so the alerts don't go out to the room. VoiceOver keeps using the system output.
+252|||Starts listening on the port entered.
+253|||In SoundSwitch, open the preferences, choose VirtualDJ as the input with automatic connection, and turn off the external mixer. djay doesn't send the songs' file paths, so SoundSwitch follows the beat with its Autoloops and not with each song's light scripts.
+254|||In SoundSwitch, enable “%@” as a MIDI input. To teach it a scene: right-click a scene or an Autoloop in SoundSwitch, then press the matching Trigger button here. %@
+255|||In djay, Ableton Link is turned on with the button by the master volume, in the top bar. The app joins Link only when djay is already in the session, so it doesn't change djay's tempo. The first time, macOS asks for permission to use the local network: allow it.
+256|||On the next bar
+257|||On the next beat
+258|||At the next phrase
+259|||Running.
+260|||Paused
+261|||Live
+262|||Turn the light blackout on or off
+263|||Turn the strobe on or off
+264|||Teach each effect to SoundSwitch the same way as the scenes: right-click the effect, then turn on its checkbox here.
+265|||Send the beat and the mix to SoundSwitch
+266|||Send MIDI clock to connected devices
+267|||MIDI device
+268|||Connected MIDI devices:
+269|||Devices stopped.
+270|||Devices stopped; they are receiving the tempo.
+271|||Devices running.
+272|||It's the same setting as in the Sections and Phrases screen.
+273|||Scene %lld
+274|||Scene at %@
+275|||Scenes
+276|||Automatic scenes
+277|||Type [deck] where the deck name goes and [seconds] where the seconds go. For example: “[deck], [seconds] seconds left”.
+278|||Type deck in square brackets where the deck name goes, and seconds in square brackets where the seconds go.
+279|||Type the seconds and press Return. %@
+280|||Waiting for the moment to start.
+281|||Waiting for the moment to stop.
+282|||Waiting for you to move it
+283|||Wait after moving the pitch
+284|||This app was created to improve the mixing experience of people who use djay Pro with screen readers.
+285|||Status
+286|||Status: %@
+287|||This support only serves to announce the time remaining in djay versions before 6, nothing else.
+288|||Strobe
+289|||External: on a mixer, such as the Xone:96 or a Pioneer DJM
+290|||%@ fader
+291|||Accessibility permission is missing to read djay's screen.
+292|||Accessibility permission is missing.
+293|||End of track
+294|||Up or down arrow changes by 1 second.
+295|||Up or down arrow changes by 1 second. %@
+296|||Up or down arrow changes by 5 seconds.
+297|||Alert phrase
+298|||Phrases
+299|||Works
+300|||Works with all four decks, even if djay shows elapsed time.
+301|||Features
+302|||General
+303|||Groove
+304|||Does the same as the global shortcut. If a trigger is waiting, it cancels it.
+305|||Smoke
+306|||Internal if you mix in djay, with or without a controller. External if each deck goes out through its own mixer channel.
+307|||Internal: in djay, with or without a controller
+308|||Intro
+309|||The app checks djay Pro's menus and warns you if djay or another app already uses a combination. A conflicting combination isn't turned on, so djay doesn't lose its shortcut.
+310|||The app opens automatically when you log in to the Mac.
+311|||The same letter is already used for “%@”
+312|||The chosen audio output isn't available. Alerts go through the system output.
+313|||The chosen output isn't available; alerts go through the system output.
+314|||The output is set up with the first alert.
+315|||The voice for decks 1 and 3 sounds on the left and for decks 2 and 4 on the right.
+316|||The voice that speaks the alerts. It can be different from VoiceOver's.
+317|||Side A, left
+318|||Side B, right
+319|||Phrase length
+320|||MIDI scenes are off. Turn them on in the Lights screen.
+321|||Phrases are counted from the last section change, because in many songs bar 1 isn't the start of a phrase. If you open the app with a song playing, the beeps start at the next section change.
+322|||djay marks the sections in each song.
+323|||The keys held down together with the letter. No option uses Control + Option, which are the VoiceOver keys.
+324|||Letter for each shortcut
+325|||Reading the time remaining from djay's screen (version before djay Pro 6).
+326|||Done: %@ learned.
+327|||DJ Leo logo: a lion inside an inverted triangle, under the name DJ LEO
+328|||Shortcuts work even when djay Pro or another app is in front.
+329|||End-of-track and tempo alerts only sound for the checked decks.
+330|||Alerts play through: %@.
+331|||Connected hardware MIDI devices, such as a drum machine, follow djay's tempo.
+332|||The Xone:96 crossfader assign switches don't send MIDI: choose the same side here. If you don't use the crossfader, leave it at No crossfader.
+333|||djay sends the names in English. The alert sounds right when the section starts.
+334|||Lights
+335|||Messages per second
+336|||Mix
+337|||External mixer
+338|||Same key as %@
+339|||Light mode, dark mode, or automatic to follow the system's mode at all times.
+340|||Mix mode
+341|||Show in the menu bar
+342|||Shows a headphones icon in the menu bar, with the most used alerts.
+343|||Move the %@ up and down.
+344|||Nothing is playing.
+345|||Nothing is playing.
+346|||Needs OSC from djay. Each set is saved as text in Music, %@, and rewritten with each new song.
+347|||None
+348|||Doesn't match %@
+349|||No songs loaded.
+350|||No MIDI devices connected.
+351|||There's no set in progress.
+352|||No data is arriving from djay. Check that OSC is turned on in its settings.
+353|||No movement arrived from the mixer. Check that it's connected over USB.
+354|||No deck is audible
+355|||Couldn't open CoreMIDI (error %d).
+356|||Couldn't open CoreMIDI for the lights (error %d).
+357|||Couldn't open CoreMIDI to read the mixer (error %d).
+358|||Couldn't open the OSC receiver: %@
+359|||Couldn't open the mixer's MIDI input (error %d).
+360|||Couldn't open the MIDI output (error %d).
+361|||Couldn't open the audio output: %@
+362|||Couldn't search for SoundSwitch on the local network (%@).
+363|||Couldn't change the open-at-login setting.
+364|||Couldn't create the MIDI port for the lights (error %d).
+365|||Couldn't create the %@ folder in Music: %@
+366|||Couldn't save the set in Music, %@: %@
+367|||Couldn't receive OSC: %@
+368|||Couldn't watch Ableton Link on the network. The tempo comes from djay over OSC.
+369|||I don't know where the %@ fader is: it still needs to be learned on the mixer
+370|||I don't know where the %@ fader is: move it once
+371|||Scene %lld name
+372|||Normal
+373|||Port number between 1024 and 65535. It must be the same one you set in djay.
+374|||Forget the %@
+375|||Option + Shift + Command
+376|||Dark
+377|||Another app or the system already uses this combination. Choose another letter
+378|||Another alert when even less time is left, for example at 10 seconds.
+379|||Outro
+380|||This also needs Accessibility permission.
+381|||Accessibility permission granted.
+382|||Set this deck's counter to time remaining.
+383|||Where the alerts play. If the device is disconnected, the alerts go through the system output.
+384|||For example: “Deck 1: 4-beat loop”.
+385|||For example: “Deck 1: no vocals” or “drums only”.
+386|||For example: “Deck 2: Echo on”. djay sends the effect names in English. If djay hasn't sent the name yet, the app says the number: “Deck 2: effect 1 on”.
+387|||For example: “drop; next, groove”. djay says what comes next, but not when.
+388|||First alert
+389|||First alert: %lld seconds before the end
+390|||Test alert
+391|||Test end-of-track alert
+392|||Test section alert
+393|||Test phrase beep
+394|||Test the voice
+395|||Port
+396|||Listening port
+397|||Invalid port: %u
+398|||%@ left
+399|||How fast the alerts speak.
+400|||Receiving the clock:
+401|||Set log started.
+402|||MIDI Clock
+403|||Clock off.
+404|||Repeat the last alert
+405|||Output
+406|||Audio output
+407|||System output
+408|||Quit Accessible Partner DJ
+409|||The connection with SoundSwitch was cut
+410|||Stops
+411|||Turns on and stays on until you turn it off.
+412|||Audible: %@
+413|||The connection with djay was lost
+414|||Added to every chapter except the first: positive if you started recording the video before the music, negative if you started after.
+415|||Sections
+416|||Settings sections
+417|||Sections and Phrases
+418|||Section: %@
+419|||Follow djay with Ableton Link
+420|||Second alert
+421|||Second alert, closer to the end
+422|||Second alert: %lld seconds before the end
+423|||Set
+424|||Set %@, %@.txt
+425|||Set on %@, from %@ to %@, %@
+426|||Set on %@, from %@, in progress, %@
+427|||Set in progress since %@, %@.
+428|||Set ended: %lld songs saved.
+429|||Set ended: 1 song saved.
+430|||If unchecked, the app doesn't alert anything for this deck.
+431|||If the drum machine sounds a little after djay, advance the clock. Up or down arrow changes by 5 milliseconds.
+432|||If the lights change a little after the beat, advance the beats. Up or down arrow changes by 10 milliseconds.
+433|||Silence:
+434|||Unassigned
+435|||No shortcut
+436|||No connection with djay
+437|||No crossfader
+438|||No set yet.
+439|||Only the most audible deck
+440|||Only the section name
+441|||Only the tone
+442|||Only for djay versions before 6: the app reads the time remaining on djay's screen.
+443|||Only %@ is playing. Start the deck you're going to mix.
+444|||Playing
+445|||SoundSwitch
+446|||SoundSwitch receives every beat of the most audible deck, its tempo and which decks are audible, and its lights follow the djay mix.
+447|||Plays the phrase beep, with the countdown if it's on.
+448|||Plays a sample alert with the chosen settings.
+449|||Shortcut keys
+450|||Tempo
+451|||End the set
+452|||Title, artist, tempo, key and duration.
+453|||No alerts yet.
+454|||No songs in the set yet.
+455|||No songs yet. The set starts by itself when a song is audible for 30 seconds in a row.
+456|||There hasn't been a section change yet to count the phrases.
+457|||Its position hasn't arrived yet; move it once.
+458|||All playing decks
+459|||Tone before the voice
+460|||Tone before the alert
+461|||Tone and section name
+462|||A short beep on the first beat of each phrase, counted from the start of the section.
+463|||A short tone before announcing the tempo.
+464|||A short tone before the spoken alert.
+465|||A song is logged when it's the most audible for 30 seconds in a row. The set ends by itself after 5 minutes without music.
+466|||One
+467|||Uses Ableton Link, by Ableton AG, under the GPL version 2 license. Ableton and Link are trademarks of Ableton AG.
+468|||Use global shortcuts
+469|||Last set: %@.
+470|||Empty
+471|||Speed
+472|||Versions before djay Pro 6
+473|||Version %@ (%@)
+474|||Watch %@
+475|||Volume
+476|||Volume of the alerts and tones, without changing the system volume.
+477|||Restore the original phrase
+478|||Voice
+479|||Alert voice
+480|||System voice
+481|||Voice and Sound
+482|||Searches for audio devices again, for example if you just connected headphones.
+483|||Goes back to the phrase “[deck], [seconds] seconds left”.
+484|||[deck]
+485|||[deck], [seconds] seconds left
+486|||[seconds]
+487|||ahead by %lld milliseconds
+488|||behind by %lld milliseconds
+489|||shifted %lld beats in the bar
+490|||shifted 1 beat in the bar
+491|||djay Pro is a registered trademark of Algoriddim. Accessible Partner DJ is an independent app, not affiliated with Algoriddim.
+492|||djay Pro is open, but no data is arriving. Turn on OSC in djay's settings: Advanced, Enable OSC, address 127.0.0.1, port %lld.
+493|||djay Pro is closed.
+494|||djay Pro is closed. Open it to begin.
+495|||djay Pro quit
+496|||djay does the mixing. djay's faders and crossfader, or those of your MIDI controller connected to djay, arrive over OSC: there's nothing to learn.
+497|||djay doesn't report which crossfader side each deck is assigned to: choose the same as in djay here. With No crossfader, the crossfader doesn't affect that deck.
+498|||djay didn't send this song's data. Load it again in djay, or give Accessibility permission so the app can read it.
+499|||djay didn't send the data for the loaded songs. Give the app Accessibility permission, or load them again in djay.
+500|||djay only sends a song's title, duration and tempo when it's loaded. If you open this app with songs already loaded, the app reads them once from djay's screen. That needs Accessibility permission. It only reads: it doesn't touch anything in djay.
+501|||djay hasn't sent the decks' beat position yet.
+502|||djay hasn't sent the section yet. It sends it when it changes.
+503|||djleocr.com
+504|||effect %lld
+505|||%@ is playing with the fader down
+506|||the crossfader cuts %@
+507|||the crossfader cuts %@
+508|||in phase
+509|||same as %@
+510|||loop on
+511|||%lld-beat loop
+512|||1-beat loop
+513|||half-beat loop
+514|||quarter-beat loop
+515|||eighth-beat loop
+516|||loop of one beat divided by %lld
+517|||loop removed
+518|||macOS didn't give the app local network permission. Turn it on in System Settings, Privacy & Security, Local Network.
+519|||plus
+520|||minus
+521|||minus %@
+522|||same tempo
+523|||pitch at zero
+524|||%@ left
+525|||no %@
+526|||no advance
+527|||no harmonic
+528|||no shortcut
+529|||no bass
+530|||no drums
+531|||no offset
+532|||no instrumental
+533|||%@ solo off
+534|||harmonic solo off
+535|||bass solo off
+536|||drums solo off
+537|||instrumental solo off
+538|||vocals solo off
+539|||no vocals
+540|||%@ only
+541|||harmonic only
+542|||bass only
+543|||drums only
+544|||instrumental only
+545|||vocals only
+546|||%@ back
+547|||bass back
+548|||instrumental back
+549|||harmonic back
+550|||drums back
+551|||vocals back
+552|||© 2026 DJ Leo

@@ -10,17 +10,17 @@ struct VistaSecciones: View {
         Form {
             Section {
                 Toggle("Avisar cuando cambia la sección", isOn: $ajustes.seccionesActivo)
-                    .ayuda("Avisa cuando empieza otra parte de la canción, como el drop o el breakdown. djay Pro 6 envía estas secciones.")
+                    .ayuda(String(localized: "Avisa cuando empieza otra parte de la canción, como el drop o el breakdown. djay Pro 6 envía estas secciones."))
                 Picker("Cómo avisar", selection: $ajustes.seccionesModo) {
                     ForEach(ModoAvisoSeccion.allCases) { Text($0.titulo).tag($0) }
                 }
                 .disabled(!ajustes.seccionesActivo)
-                .ayuda("Elige si suena un tono, se dice el nombre de la sección, o las dos cosas.")
+                .ayuda(String(localized: "Elige si suena un tono, se dice el nombre de la sección, o las dos cosas."))
                 Toggle("Decir también la sección que sigue", isOn: $ajustes.seccionesSiguiente)
                     .disabled(!ajustes.seccionesActivo || !ajustes.seccionesModo.conVoz)
-                    .ayuda("Por ejemplo: «drop; después, groove». djay dice qué viene, pero no cuándo.")
+                    .ayuda(String(localized: "Por ejemplo: «drop; después, groove». djay dice qué viene, pero no cuándo."))
                 Button("Probar aviso de sección") { modelo.probarSeccion() }
-                    .ayuda("Suena un aviso de ejemplo con los ajustes elegidos.")
+                    .ayuda(String(localized: "Suena un aviso de ejemplo con los ajustes elegidos."))
             } header: {
                 Text("Secciones").encabezado()
             } footer: {
@@ -29,18 +29,18 @@ struct VistaSecciones: View {
 
             Section {
                 Toggle("Beep al empezar cada frase", isOn: $ajustes.frasesActivo)
-                    .ayuda("Un beep corto en el primer tiempo de cada frase, contada desde el inicio de la sección.")
+                    .ayuda(String(localized: "Un beep corto en el primer tiempo de cada frase, contada desde el inicio de la sección."))
                 Picker("Largo de la frase", selection: $ajustes.frasesCompases) {
                     Text("8 compases").tag(8)
                     Text("16 compases").tag(16)
                 }
                 .disabled(!ajustes.frasesActivo)
-                .ayuda("Cada cuántos compases suena el beep.")
+                .ayuda(String(localized: "Cada cuántos compases suena el beep."))
                 Toggle("Cuenta regresiva de cuatro tiempos", isOn: $ajustes.frasesCuenta)
                     .disabled(!ajustes.frasesActivo)
-                    .ayuda("Cuatro clics en el último compás antes de la frase; el cuarto es más agudo.")
+                    .ayuda(String(localized: "Cuatro clics en el último compás antes de la frase; el cuarto es más agudo."))
                 Button("Probar beep de frase") { modelo.probarFrase() }
-                    .ayuda("Suena el beep de frase, con la cuenta regresiva si está activada.")
+                    .ayuda(String(localized: "Suena el beep de frase, con la cuenta regresiva si está activada."))
             } header: {
                 Text("Frases").encabezado()
             } footer: {
@@ -51,7 +51,7 @@ struct VistaSecciones: View {
                 Picker("Avisar de", selection: $ajustes.seccionesDiscos) {
                     ForEach(DiscosSecciones.allCases) { Text($0.titulo).tag($0) }
                 }
-                .ayuda("Con dos discos sonando en una mezcla, avisar solo del que más se oye evita avisos dobles.")
+                .ayuda(String(localized: "Con dos discos sonando en una mezcla, avisar solo del que más se oye evita avisos dobles."))
                 Text(textoPrincipal)
                     .font(.callout)
                     .foregroundStyle(.secondary)
@@ -63,7 +63,7 @@ struct VistaSecciones: View {
     }
 
     private var textoPrincipal: String {
-        guard let n = modelo.discoPrincipal else { return "Ahora no suena ningún disco." }
-        return "El que más se oye ahora: \(Formato.nombreDisco(n))."
+        guard let n = modelo.discoPrincipal else { return String(localized: "Ahora no suena ningún disco.") }
+        return String(localized: "El que más se oye ahora: \(Formato.nombreDisco(n)).")
     }
 }
