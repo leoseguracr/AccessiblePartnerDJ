@@ -1,4 +1,6 @@
 import XCTest
+import Network
+import os
 @testable import Accessible_Partner_DJ
 
 /// Etapa 5: luces con SoundSwitch (OS2L y escenas por MIDI).
@@ -317,5 +319,73 @@ final class PruebasLuces: XCTestCase {
         XCTAssertEqual(Ajustes.leerEscenas(["Uno"]), ["Uno"] + (2...8).map { "Escena \($0)" })
         XCTAssertEqual(Ajustes.leerEscenas(Array(repeating: "x", count: 20)).count, 8)
         XCTAssertEqual(Ajustes.leerEscenas([String(repeating: "a", count: 90)])[0].count, 40)
+    }
+
+    func testReintentosEsperanCadaVezMas() {
+        let esperas = (0..<8).map { ClienteOS2L.esperaReintento(intento: $0) }
+        XCTAssertEqual(esperas, [2, 4, 8, 16, 30, 30, 30, 30])
+        XCTAssertEqual(ClienteOS2L.esperaReintento(intento: -3), 2)
+        XCTAssertEqual(ClienteOS2L.esperaReintento(intento: Int.max), 30)
+    }
+
+    func testSoloUnaConexionLargaReiniciaLosReintentos() {
+        // Sin llegar a conectarse, o con una conexión que se cae enseguida, se sigue esperando más.
+        XCTAssertEqual(ClienteOS2L.intentosTrasCorte(3, duro: nil), 3)
+        XCTAssertEqual(ClienteOS2L.intentosTrasCorte(3, duro: 2), 3)
+        // Una conexión que duró se considera buena: el siguiente reintento vuelve a ser rápido.
+        XCTAssertEqual(ClienteOS2L.intentosTrasCorte(3, duro: ClienteOS2L.duracionConexionBuena), 0)
+        XCTAssertEqual(ClienteOS2L.intentosTrasCorte(4, duro: 600), 0)
+    }
+
+    /// Prueba con red de verdad: un servicio OS2L de prueba anunciado por Bonjour corta cada
+    /// conexión, y el cliente debe esperar 2, 4 y 8 segundos entre un intento y el siguiente.
+    func testReconexionEsperaCadaVezMasConUnServicioQueCorta() throws {
+        let nombre = "Prueba reintentos \(UUID().uuidString.prefix(6))"
+        let horas = OSAllocatedUnfairLock(initialState: [Date]())
+        let cola = DispatchQueue(label: "com.leocomunicaciones.AccessiblePartnerDJ.pruebaReintentos")
+        let servicio = try NWListener(using: .tcp)
+        servicio.service = NWListener.Service(name: nombre, type: "_os2l._tcp")
+        servicio.newConnectionHandler = { conexion in
+            horas.withLock { $0.append(Date()) }
+            conexion.start(queue: cola)
+            conexion.cancel()
+        }
+        servicio.start(queue: cola)
+        defer { servicio.cancel() }
+
+        // Espera a que el anuncio se vea por Bonjour: si el cliente arranca antes, elige otro
+        // servicio (por ejemplo, el SoundSwitch real de la Mac).
+        let visto = OSAllocatedUnfairLock(initialState: false)
+        let buscador = NWBrowser(for: .bonjour(type: "_os2l._tcp", domain: nil), using: NWParameters())
+        buscador.browseResultsChangedHandler = { resultados, _ in
+            let esta = resultados.contains { r in
+                if case let .service(n, _, _, _) = r.endpoint { return n == nombre }
+                return false
+            }
+            if esta { visto.withLock { $0 = true } }
+        }
+        buscador.start(queue: cola)
+        defer { buscador.cancel() }
+        let limiteAnuncio = Date().addingTimeInterval(8)
+        while Date() < limiteAnuncio, !visto.withLock({ $0 }) {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        }
+        try XCTSkipIf(!visto.withLock { $0 }, "Bonjour no está disponible en esta máquina")
+
+        let cliente = ClienteOS2L(prefijoServicio: nombre) { _ in }
+        cliente.iniciar()
+        defer { cliente.detener() }
+
+        let limite = Date().addingTimeInterval(25)
+        while Date() < limite, horas.withLock({ $0.count }) < 4 {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        }
+        let h = horas.withLock { $0 }
+        XCTAssertEqual(h.count, 4, "intentos: \(h.count)")
+        guard h.count >= 4 else { return }
+        let pausas = zip(h.dropFirst(), h).map { $0.timeIntervalSince($1) }
+        for (pausa, esperada) in zip(pausas, [2.0, 4.0, 8.0]) {
+            XCTAssertEqual(pausa, esperada, accuracy: 0.6, "pausas: \(pausas)")
+        }
     }
 }

@@ -66,7 +66,8 @@ Equipo de Leo: SoundSwitch Control One (USB, 2 universos DMX). Investigación y 
   - Escenas automáticas según la sección de djay.
   - Pantalla Luces (Comando + 7).
 - Regresión con VoiceOver aprobada e instalada (3 de diciembre de 2026).
-- Falta: probar con SoundSwitch real y el Control One, y comprobar SoundSwitch con VoiceOver.
+- Probado con SoundSwitch 2.11.2 real, el Control One y la luz de Leo (3 de diciembre de 2026): la luz cambia con las secciones de djay. SoundSwitch es poco accesible con VoiceOver (detalles en luces-soundswitch.md).
+- Reintentos graduales de conexión con SoundSwitch (2 a 30 segundos). Etapa cerrada el 3 de diciembre de 2026.
 - Más adelante: la ruta de las canciones para los guiones de SoundSwitch, y DMX directo o interfaces DMX estándar para otros equipos.
 
 ## Etapa 6: extras

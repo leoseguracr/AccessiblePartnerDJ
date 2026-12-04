@@ -309,6 +309,18 @@ Con autorización de Leo («Sí, hazla ahora») para mandar teclas y tomar el fo
 - Sin informes de cierre en DiagnosticReports (ni de la app, ni de djay, ni de VoiceOver, ni de SoundSwitch).
 - Estado devuelto: envío a luces apagado (lucesOS2L en 0), djay en pausa, el menú de Mezcla sin cambiar, la app abierta otra vez en segundo plano. SoundSwitch sigue con el apagón puesto: hay que quitarlo la próxima vez que se usen las luces.
 
+## Cierre de la etapa 5: reintentos graduales con SoundSwitch (3 de diciembre de 2026, noche)
+
+- Cambio: si la conexión con SoundSwitch se corta o falla, `ClienteOS2L` espera 2, 4, 8, 16 y luego 30 segundos entre intentos, en vez de 2 segundos siempre. El conteo vuelve a empezar solo si la conexión duró al menos 10 segundos, para no golpear a SoundSwitch si se cae una y otra vez (en las pruebas del 3 de diciembre se cerró solo al recibir conexiones seguidas). Si SoundSwitch vuelve a anunciarse por Bonjour, la app se conecta enseguida, sin esperar.
+- Pruebas nuevas:
+  - las esperas (2, 4, 8, 16, 30 y valores raros);
+  - cuándo se reinicia el conteo;
+  - una prueba con red de verdad: un servicio OS2L de prueba anunciado por Bonjour corta cada conexión, y el cliente hace cuatro intentos separados por 2, 4 y 8 segundos (margen de 0,6 s). La prueba espera a ver su propio anuncio antes de arrancar el cliente, porque si no elige el SoundSwitch real de la Mac.
+- 125 pruebas correctas, sin advertencias. Las mismas 125 con Thread Sanitizer y con Address + Undefined Behavior Sanitizer: sin informes.
+- Versión Release firmada con su equipo e instalada. Flujo real por accesibilidad, sin teclas ni foco: pantalla Luces, encender el envío («Conectado con SoundSwitch @ Mac-Studio-de-Leonardo.local.»), Disco 1 de djay unos segundos (unos 15 KB por segundo hacia SoundSwitch), pausa, apagar el envío, salir (0,4 s) y volver a abrir en segundo plano. Sin informes de cierre.
+- No se repitió la regresión con VoiceOver por teclado: el cambio no toca la interfaz, y la anterior se aprobó hoy mismo.
+- Estado devuelto: envío a luces apagado, djay en pausa, la app abierta en segundo plano.
+
 ## Pendiente de comprobar
 
 - Que los títulos con acentos de djay real se lean bien (las dos canciones cargadas no tenían acentos).

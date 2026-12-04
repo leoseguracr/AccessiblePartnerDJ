@@ -4,7 +4,8 @@ import os
 
 /// Conexión OS2L con SoundSwitch: lo busca en la red local por Bonjour (`_os2l._tcp`), se conecta
 /// por TCP, manda el saludo de VirtualDJ y después las líneas que le pase el modelo.
-/// Si se corta, vuelve a buscar y a conectar solo.
+/// Si se corta, vuelve a buscar y a conectar solo, esperando cada vez más entre intentos
+/// (2, 4, 8, 16 y luego 30 segundos), para no saturar a SoundSwitch si se cae una y otra vez.
 ///
 /// Todo el estado de red vive en `cola`; Network entrega ahí sus avisos. El modelo solo lee el
 /// estado protegido por el candado.
@@ -28,6 +29,8 @@ final class ClienteOS2L: @unchecked Sendable {
     private let cola = DispatchQueue(label: "com.leocomunicaciones.AccessiblePartnerDJ.os2l", qos: .userInteractive)
     private let registro = Logger(subsystem: "com.leocomunicaciones.AccessiblePartnerDJ", category: "luces")
     private let alCambiar: @Sendable (Estado) -> Void
+    /// Nombre con el que empieza el servicio preferido ("SoundSwitch"; las pruebas usan otro).
+    private let prefijoServicio: String
 
     // Solo en `cola`.
     private var activo = false
@@ -37,8 +40,30 @@ final class ClienteOS2L: @unchecked Sendable {
     private var servicios: [NWBrowser.Result] = []
     private var reintento: DispatchWorkItem?
     private var recibidos = Data()
+    /// Intentos fallidos seguidos; marca la espera del siguiente.
+    private var intentosFallidos = 0
+    /// Cuándo quedó lista la conexión actual.
+    private var listaDesde: Date?
 
-    init(alCambiar: @escaping @Sendable (Estado) -> Void) {
+    /// Espera antes del reintento número `intento` (0 es el primero): se duplica desde 2 s
+    /// hasta un máximo de 30 s.
+    static func esperaReintento(intento: Int) -> TimeInterval {
+        let n = min(max(intento, 0), 4)
+        return min(30, 2 * pow(2, Double(n)))
+    }
+
+    /// Una conexión que duró al menos esto se considera buena: el siguiente corte vuelve a
+    /// reintentar rápido.
+    static let duracionConexionBuena: TimeInterval = 10
+
+    /// Intentos fallidos que quedan después de un corte, según cuánto duró la conexión.
+    static func intentosTrasCorte(_ intentos: Int, duro: TimeInterval?) -> Int {
+        if let duro, duro >= duracionConexionBuena { return 0 }
+        return intentos
+    }
+
+    init(prefijoServicio: String = "SoundSwitch", alCambiar: @escaping @Sendable (Estado) -> Void) {
+        self.prefijoServicio = prefijoServicio
         self.alCambiar = alCambiar
     }
 
@@ -51,6 +76,8 @@ final class ClienteOS2L: @unchecked Sendable {
         cola.async { [weak self] in
             guard let self, !self.activo else { return }
             self.activo = true
+            self.intentosFallidos = 0
+            self.listaDesde = nil
             self.buscar()
         }
     }
@@ -60,6 +87,7 @@ final class ClienteOS2L: @unchecked Sendable {
             activo = false
             reintento?.cancel()
             reintento = nil
+            intentosFallidos = 0
             navegador?.cancel()
             navegador = nil
             cerrarConexion()
@@ -117,14 +145,15 @@ final class ClienteOS2L: @unchecked Sendable {
         }
     }
 
-    /// Elige el servicio de SoundSwitch (el que se llama así; si no hay, el primero) y se conecta.
+    /// Elige el servicio de SoundSwitch (el que empieza con `prefijoServicio`; si no hay, el
+    /// primero) y se conecta.
     private func conectarSiHaceFalta() {
         guard activo, conexion == nil else { return }
         func nombre(_ r: NWBrowser.Result) -> String {
             if case let .service(n, _, _, _) = r.endpoint { return n }
             return ""
         }
-        guard let elegido = servicios.first(where: { nombre($0).hasPrefix("SoundSwitch") }) ?? servicios.first else {
+        guard let elegido = servicios.first(where: { nombre($0).hasPrefix(prefijoServicio) }) ?? servicios.first else {
             fijar(.buscando)
             return
         }
@@ -179,6 +208,7 @@ final class ClienteOS2L: @unchecked Sendable {
         cola.asyncAfter(deadline: .now() + .milliseconds(espera + 20)) { [weak self, weak c] in
             guard let self, let c, c === self.conexion else { return }
             self.lista = true
+            self.listaDesde = Date()
             self.candado.withLock { $0.generacion += 1 }
             self.fijar(.conectado(etiqueta))
         }
@@ -223,6 +253,9 @@ final class ClienteOS2L: @unchecked Sendable {
     }
 
     private func cerrarConexion() {
+        let duro = listaDesde.map { Date().timeIntervalSince($0) }
+        intentosFallidos = Self.intentosTrasCorte(intentosFallidos, duro: duro)
+        listaDesde = nil
         conexion?.stateUpdateHandler = nil
         conexion?.cancel()
         conexion = nil
@@ -238,7 +271,10 @@ final class ClienteOS2L: @unchecked Sendable {
             if self.navegador == nil { self.buscar() } else { self.conectarSiHaceFalta() }
         }
         reintento = trabajo
-        cola.asyncAfter(deadline: .now() + 2, execute: trabajo)
+        let espera = Self.esperaReintento(intento: intentosFallidos)
+        intentosFallidos = min(intentosFallidos + 1, 100)
+        registro.notice("Nuevo intento con SoundSwitch en \(Int(espera), privacy: .public) s")
+        cola.asyncAfter(deadline: .now() + espera, execute: trabajo)
     }
 
     private func fijar(_ nuevo: Estado) {
