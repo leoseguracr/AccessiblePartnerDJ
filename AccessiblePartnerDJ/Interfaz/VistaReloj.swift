@@ -35,7 +35,7 @@ struct VistaReloj: View {
             } header: {
                 Text("Reloj MIDI").encabezado()
             } footer: {
-                Text("El reloj va a todos los equipos MIDI conectados por USB o por otra interfaz de hardware. No va a otras apps.")
+                Text("El reloj va a todos los equipos MIDI conectados por USB o por otra interfaz de hardware. No va a otras apps ni al controlador de luces SoundSwitch.")
             }
 
             Section {

@@ -242,6 +242,73 @@ Con autorización de Leo, desde el menú Disco 1, FX, de djay.
 - 102 pruebas correctas y versión Release instalada, sin advertencias ni informes de cierre. Solo cambió el texto de una ayuda, así que no se repitió la regresión con VoiceOver.
 - djay quedó como estaba: los tres efectos del Disco 1 apagados.
 
+## Etapa 5: luces con SoundSwitch, con SoundSwitch simulado (3 de diciembre de 2026)
+
+Sin SoundSwitch instalado ni el Control One conectado, la prueba se hizo con un SoundSwitch simulado: un servidor OS2L anunciado por Bonjour como «SoundSwitch prueba» (`_os2l._tcp`), djay simulado por OSC y un escucha MIDI en el puerto «Accessible Partner DJ, luces». Los botones se pulsaron por Accesibilidad, sin mandar teclas ni tomar el foco.
+
+- La app encontró el servicio por Bonjour, se conectó y mandó el saludo de VirtualDJ en el orden y con las pausas de rkbx_os2l (unos 280 ms), y después el estado de los cuatro discos.
+- Tiempos del disco que más se oye, con la versión Release: uno por tiempo, con números seguidos y el compás alineado con el de djay (pos múltiplo de 4 en el primer tiempo). Intervalo de 477 a 491 ms a 124 BPM (ideal 483,9) y de 0,8 a 8,5 ms de atraso frente a djay simulado. El Control One refresca a 37 Hz (27 ms por cuadro), así que el error no se nota. Para la demora de las luces está el ajuste "Adelantar los tiempos".
+- Con el crossfader del todo al Disco 2: «deck 1 level 0» al instante. A los 1,8 s el disco de referencia pasó al 2, con `change=true`. Ese tiempo viene de la detección del disco que más se oye, que ya estaba aprobada.
+- Al cambiar el tempo a 128 BPM: «deck 2 get_bpm 128» y un tiempo con `change=true` a los 0,2 s. El loop se mandó como «deck 2 loop on» y «get_loop 4», y al quitarlo, «loop off».
+- Escenas por MIDI, todas en el canal 1:
+  - el botón "Disparar Rojo" mandó la nota 36, encendida y apagada a los 120 ms, y dijo «Rojo»;
+  - la casilla Estrobo mandó la nota 48 al encenderse y la soltó al apagarse; dijo «Estrobo encendido» y «Estrobo apagado»;
+  - la sección Drop disparó sola la escena 3 (nota 38) a los 60 ms, sin aviso, como está previsto.
+- Al cerrarse SoundSwitch la app dijo «Se cortó la conexión con SoundSwitch» y siguió buscando. Al volver, se reconectó, repitió el saludo, mandó todo el estado otra vez y avisó «Conectado con SoundSwitch».
+- Apagar el envío con SoundSwitch conectado: cerró la conexión, no mandó nada más y no avisó de corte (lo apagó la persona). Al encenderlo, una conexión nueva.
+- Auditoría: se corrigieron dos carreras poco probables.
+  - Un aviso atrasado de una conexión ya cerrada podía cerrar la conexión nueva, o dejar la pantalla en "Buscando" con el envío apagado. Ahora cada aviso comprueba que es de la conexión actual, y el modelo vuelve a leer el estado del cliente actual.
+  - Si SoundSwitch se reiniciaba a mitad del saludo, lo pendiente del saludo viejo podía mezclarse con el nuevo. Ahora cada paso comprueba la conexión.
+- Las casillas de efectos tienen su etiqueta vinculada (AXTitleUIElement), que es lo que lee VoiceOver.
+- 119 pruebas correctas, 17 de ellas nuevas de luces. Swift 6 y Release sin advertencias. Recorridos con Thread Sanitizer y con Address y Undefined Behavior Sanitizer: sin informes. La app se cerró en 2,3 s, 0,4 s y 0,4 s. Sin informes de cierre en DiagnosticReports.
+- La app de prueba leyó de la interfaz de djay real 140 BPM en los discos 3 y 4. Es lo de siempre: completa los datos con lo que muestra djay.
+- Ajustes de Leo:
+  - pulsar el interruptor en la prueba guardó «lucesOS2L»; se borró, y la prueba ya lo hace sola;
+  - todo lo demás quedó igual;
+  - la app instalada no se tocó.
+
+## Etapa 5 con VoiceOver y la versión instalada (3 de diciembre de 2026)
+
+Con autorización de Leo («Sí, hazla ahora») para mandar teclas y tomar el foco.
+
+- Versión Release instalada (la anterior se cerró con Salir), firmada con su equipo y el mismo identificador.
+- Pantalla Luces:
+  - Comando + 7 dice «Luces».
+  - Con el tabulador se leen todos los controles con su nombre y estado: los dos interruptores, «Decir la escena al dispararla», los ocho campos «Nombre de la escena N», los botones «Disparar Escena N», Estrobo, Apagón y Humo, «Cambiar de escena con la sección» y los menús «Escena en Intro» a «Escena en Outro».
+  - Los controles que dependen de un interruptor apagado se saltan.
+- Con el teclado:
+  - Espacio en «Disparar Escena 1» dijo «Escena 1»;
+  - Espacio en Estrobo dijo «Estrobo encendido» y «Estrobo apagado»;
+  - en los menús, Escape cierra sin cambiar y Retorno elige (se guardó y se volvió a «Ninguna»).
+- «Adelantar los tiempos» se lee «sin adelanto, Adelantar los tiempos, secuenciador», con su ayuda. Las flechas dicen cada valor, también con cinco pulsaciones rápidas seguidas (10 a 50 milisegundos y de vuelta).
+- Al encender el envío, VO más flechas lee el estado completo: «Buscando SoundSwitch en esta Mac y en la red local...».
+- Con un SoundSwitch simulado, la app instalada lo encontró por Bonjour. La pantalla pasó a «Conectado con SoundSwitch prueba.» y se anunciaron «Conectado con SoundSwitch» y «Se cortó la conexión con SoundSwitch». Esto confirma el permiso de red local y la entrada NSBonjourServices en la versión firmada. No llegaron tiempos porque djay no estaba reproduciendo, como corresponde.
+- Detalle conocido, igual que en las pantallas ya aprobadas: en el Form agrupado, VO más flechas lee la etiqueta de un interruptor como texto y después el interruptor. Con el tabulador se lee una sola vez.
+- Pantallas ya aprobadas, sin cambios:
+  - Comando + 1 a 6 dicen su nombre y sus primeros controles se leen igual que antes;
+  - la barra lateral con flechas funciona lenta y rápida (seis flechas seguidas terminan en «Luces» y en «En vivo»);
+  - Ajustes se abre con Comando + coma y se cierra con Comando + W;
+  - Comando + Q cerró la app en 0,2 s.
+- Sin informes de cierre en DiagnosticReports.
+- Se devolvieron los ajustes de Leo: se borraron todos los de luces que dejó la prueba (la app los vuelve a tomar por omisión, apagados). La app quedó abierta en segundo plano.
+
+## Regresión con VoiceOver de la versión con tiempo y posición (3 de diciembre de 2026, noche)
+
+Con autorización de Leo («Sí, hazla ahora») para mandar teclas y tomar el foco, en la app instalada, con VoiceOver activo, djay Pro con cuatro discos cargados y SoundSwitch real en Perform con el apagón puesto (la luz no se encendió).
+
+- Comando + 1 a 7 dicen el nombre de cada pantalla.
+- Barra lateral con flechas: cada fila se anuncia una por una, y también con seis flechas rápidas seguidas hacia arriba y hacia abajo.
+- Luces con el tabulador y con Mayúsculas + tabulador: los interruptores y los nombres de escena se leen con su nombre y estado, igual que en la aprobación de la etapa 5.
+- Flujo encadenado real:
+  - Espacio en «Enviar el ritmo y la mezcla a SoundSwitch» dijo «activada» y la app se conectó con el SoundSwitch real («Conectado con SoundSwitch @ Mac-Studio-de-Leonardo.local.»).
+  - Comando + 1 a En vivo; djay reprodujo el Disco 1 unos segundos y la app le envió a SoundSwitch unos 15 KB por segundo; se pausó y la pantalla volvió a «En pausa».
+  - En vivo y Mezcla con el tabulador: cada botón y el menú se leen con su nombre. El menú «Dónde se hace la mezcla» se abre con Espacio, las flechas leen cada opción y Escape lo cierra sin cambiar.
+  - Ajustes se abrió con Comando + coma y se cerró con Comando + W.
+  - De vuelta en Luces, Espacio apagó el envío («desactivada») y se cerró la conexión con SoundSwitch.
+  - Comando + Q cerró la app en 0,4 s, después de usarla; VoiceOver pasó a la ventana de Claude.
+- Sin informes de cierre en DiagnosticReports (ni de la app, ni de djay, ni de VoiceOver, ni de SoundSwitch).
+- Estado devuelto: envío a luces apagado (lucesOS2L en 0), djay en pausa, el menú de Mezcla sin cambiar, la app abierta otra vez en segundo plano. SoundSwitch sigue con el apagón puesto: hay que quitarlo la próxima vez que se usen las luces.
+
 ## Pendiente de comprobar
 
 - Que los títulos con acentos de djay real se lean bien (las dos canciones cargadas no tenían acentos).
@@ -250,3 +317,13 @@ Con autorización de Leo, desde el menú Disco 1, FX, de djay.
 - Etapa 3: que Leo acepte el permiso de red local, si macOS se lo pide.
 - Etapa 4 con djay real: si djay manda el nombre del efecto (`type`) al elegir otro efecto en el panel.
 - Etapa 4 con la Xone:96 real: medir sus mensajes y aprender sus faders.
+- Etapa 5 con SoundSwitch real y el Control One:
+  - que acepte el saludo y siga el ritmo con la entrada VirtualDJ;
+  - cómo se le enseñan las notas MIDI (el pie de la pantalla dice clic derecho en la escena);
+  - qué partes de SoundSwitch se pueden usar con VoiceOver.
+
+## Luces: tiempo y posición para SoundSwitch (3 de diciembre de 2026)
+
+- Cambio: PuenteOS2L manda `get_time elapsed absolute`, `get_beatpos`, `get_filepath` (ruta inventada) y `get_firstbeat`, porque SoundSwitch 2.11.2 no lee el mensaje `beat`.
+- 122 pruebas correctas (4 nuevas: ruta, posiciones, adelanto y valores raros). Thread Sanitizer, y Address más Undefined Behavior Sanitizer, sin avisos. Release sin advertencias, instalada. Sin informes de cierre en DiagnosticReports.
+- Prueba real: djay, app y SoundSwitch con la luz de Leo; la luz cambió de color con las secciones. La regresión con VoiceOver de esta versión está en la sección siguiente.

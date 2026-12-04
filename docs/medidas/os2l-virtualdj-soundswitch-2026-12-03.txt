@@ -1,0 +1,40 @@
+
+=== 3.099 VDJ CONECTADO ('192.168.100.177', 64197) 0 bytes
+
+=== 118.560 SS CONECTADO puerto 64200 0 bytes
+
+=== 118.561 SS->VDJ 2381 bytes
+{"evt":"subscribe","trigger":["deck 1 get_text '%SOUNDSWITCH_ID'","deck 2 get_text '%SOUNDSWITCH_ID'","deck 3 get_text '%SOUNDSWITCH_ID'","deck 4 get_text '%SOUNDSWITCH_ID'","deck 1 get_filepath","deck 2 get_filepath","deck 3 get_filepath","deck 4 get_filepath","deck 1 level","deck 2 level","deck 3 level","deck 4 level","crossfader","deck 1 get_time elapsed absolute","deck 2 get_time elapsed absolute","deck 3 get_time elapsed absolute","deck 4 get_time elapsed absolute","deck 1 get_beatpos","deck 2 get_beatpos","deck 3 get_beatpos","deck 4 get_beatpos","deck 1 get_firstbeat","deck 2 get_firstbeat","deck 3 get_firstbeat","deck 4 get_firstbeat","deck 1 get_bpm","deck 2 get_bpm","deck 3 get_bpm","deck 4 get_bpm","deck 1 play","deck 2 play","deck 3 play","deck 4 play","deck 1 loop","deck 2 loop","deck 3 loop","deck 4 loop","deck 1 get_loop","deck 2 get_loop","deck 3 get_loop","deck 4 get_loop","deck 1 loop_roll 0.03125 ? constant 0.03125 : deck 1 loop_roll 0.0625 ? constant 0.0625 : deck 1 loop_roll 0.125 ? constant 0.125 : deck 1 loop_roll 0.25 ? constant 0.25 : deck 1 loop_roll 0.5 ? constant 0.5 : deck 1 loop_roll 0.75 ? constant 0.75 : deck 1 loop_roll 1 ? constant 1 : deck 1 loop_roll 2 ? constant 2 : deck 1 loop_roll 4 ? constant 4 : constant 0","deck 2 loop_roll 0.03125 ? constant 0.03125 : deck 2 loop_roll 0.0625 ? constant 0.0625 : deck 2 loop_roll 0.125 ? constant 0.125 : deck 2 loop_roll 0.25 ? constant 0.25 : deck 2 loop_roll 0.5 ? constant 0.5 : deck 2 loop_roll 0.75 ? constant 0.75 : deck 2 loop_roll 1 ? constant 1 : deck 2 loop_roll 2 ? constant 2 : deck 2 loop_roll 4 ? constant 4 : constant 0","deck 3 loop_roll 0.03125 ? constant 0.03125 : deck 3 loop_roll 0.0625 ? constant 0.0625 : deck 3 loop_roll 0.125 ? constant 0.125 : deck 3 loop_roll 0.25 ? constant 0.25 : deck 3 loop_roll 0.5 ? constant 0.5 : deck 3 loop_roll 0.75 ? constant 0.75 : deck 3 loop_roll 1 ? constant 1 : deck 3 loop_roll 2 ? constant 2 : deck 3 loop_roll 4 ? constant 4 : constant 0","deck 4 loop_roll 0.03125 ? constant 0.03125 : deck 4 loop_roll 0.0625 ? constant 0.0625 : deck 4 loop_roll 0.125 ? constant 0.125 : deck 4 loop_roll 0.25 ? constant 0.25 : deck 4 loop_roll 0.5 ? constant 0.5 : deck 4 loop_roll 0.75 ? constant 0.75 : deck 4 loop_roll 1 ? constant 1 : deck 4 loop_roll 2 ? constant 2 : deck 4 loop_roll 4 ? constant 4 : constant 0"],"frequency":"25"}
+=== 118.638 VDJ->SS 3163 bytes
+{"evt":"subscribed","trigger":"deck 1 get_text '%SOUNDSWITCH_ID'","value":""}
+{"evt":"subscribed","trigger":"deck 2 get_text '%SOUNDSWITCH_ID'","value":""}
+{"evt":"subscribed","trigger":"deck 3 get_text '%SOUNDSWITCH_ID'","value":""}
+{"evt":"subscribed","trigger":"deck 4 get_text '%SOUNDSWITCH_ID'","value":""}
+{"evt":"subscribed","trigger":"deck 1 level","value":1}
+{"evt":"subscribed","trigger":"deck 2 level","value":1}
+{"evt":"subscribed","trigger":"deck 3 level","value":1}
+{"evt":"subscribed","trigger":"deck 4 level","value":1}
+{"evt":"subscribed","trigger":"crossfader","value":0.5}
+{"evt":"subscribed","trigger":"deck 1 get_bpm","value":120}
+{"evt":"subscribed","trigger":"deck 2 get_bpm","value":120}
+{"evt":"subscribed","trigger":"deck 3 get_bpm","value":120}
+{"evt":"subscribed","trigger":"deck 4 get_bpm","value":120}
+{"evt":"subscribed","trigger":"deck 1 play","value":"off"}
+{"evt":"subscribed","trigger":"deck 2 play","value":"off"}
+{"evt":"subscribed","trigger":"deck 3 play","value":"off"}
+{"evt":"subscribed","trigger":"deck 4 play","value":"off"}
+{"evt":"subscribed","trigger":"deck 1 loop","value":"off"}
+{"evt":"subscribed","trigger":"deck 2 loop","value":"off"}
+{"evt":"subscribed","trigger":"deck 3 loop","value":"off"}
+{"evt":"subscribed","trigger":"deck 4 loop","value":"off"}
+{"evt":"subscribed","trigger":"deck 1 get_loop","value":4}
+{"evt":"subscribed","trigger":"deck 2 get_loop","value":4}
+{"evt":"subscribed","trigger":"deck 3 get_loop","value":4}
+{"evt":"subscribed","trigger":"deck 4 get_loop","value":4}
+{"evt":"subscribed","trigger":"deck 1 loop_roll 0.03125 ? constant 0.03125 : deck 1 loop_roll 0.0625 ? constant 0.0625 : deck 1 loop_roll 0.125 ? constant 0.125 : deck 1 loop_roll 0.25 ? constant 0.25 : deck 1 loop_roll 0.5 ? constant 0.5 : deck 1 loop_roll 0.75 ? constant 0.75 : deck 1 loop_roll 1 ? constant 1 : deck 1 loop_roll 2 ? constant 2 : deck 1 loop_roll 4 ? constant 4 : constant 0","value":0}
+{"evt":"subscribed","trigger":"deck 2 loop_roll 0.03125 ? constant 0.03125 : deck 2 loop_roll 0.0625 ? constant 0.0625 : deck 2 loop_roll 0.125 ? constant 0.125 : deck 2 loop_roll 0.25 ? constant 0.25 : deck 2 loop_roll 0.5 ? constant 0.5 : deck 2 loop_roll 0.75 ? constant 0.75 : deck 2 loop_roll 1 ? constant 1 : deck 2 loop_roll 2 ? constant 2 : deck 2 loop_roll 4 ? constant 4 : constant 0","value":0}
+{"evt":"subscribed","trigger":"deck 3 loop_roll 0.03125 ? constant 0.03125 : deck 3 loop_roll 0.0625 ? constant 0.0625 : deck 3 loop_roll 0.125 ? constant 0.125 : deck 3 loop_roll 0.25 ? constant 0.25 : deck 3 loop_roll 0.5 ? constant 0.5 : deck 3 loop_roll 0.75 ? constant 0.75 : deck 3 loop_roll 1 ? constant 1 : deck 3 loop_roll 2 ? constant 2 : deck 3 loop_roll 4 ? constant 4 : constant 0","value":0}
+{"evt":"subscribed","trigger":"deck 4 loop_roll 0.03125 ? constant 0.03125 : deck 4 loop_roll 0.0625 ? constant 0.0625 : deck 4 loop_roll 0.125 ? constant 0.125 : deck 4 loop_roll 0.25 ? constant 0.25 : deck 4 loop_roll 0.5 ? constant 0.5 : deck 4 loop_roll 0.75 ? constant 0.75 : deck 4 loop_roll 1 ? constant 1 : deck 4 loop_roll 2 ? constant 2 : deck 4 loop_roll 4 ? constant 4 : constant 0","value":0}
+=== 177.318 VDJ->SS FIN 0 bytes
+
+=== 177.318 SS->VDJ FIN 0 bytes

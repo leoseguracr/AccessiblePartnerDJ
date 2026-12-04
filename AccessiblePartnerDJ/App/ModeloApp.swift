@@ -4,7 +4,7 @@ import ServiceManagement
 
 /// Secciones de la ventana principal.
 enum Seccion: String, CaseIterable, Identifiable, Hashable {
-    case enVivo, finPista, tempo, secciones, mezcla, reloj
+    case enVivo, finPista, tempo, secciones, mezcla, reloj, luces
     var id: String { rawValue }
 
     var titulo: String {
@@ -15,6 +15,7 @@ enum Seccion: String, CaseIterable, Identifiable, Hashable {
         case .secciones: return "Secciones y frases"
         case .mezcla: return "Mezcla"
         case .reloj: return "Reloj MIDI"
+        case .luces: return "Luces"
         }
     }
 
@@ -26,6 +27,7 @@ enum Seccion: String, CaseIterable, Identifiable, Hashable {
         case .secciones: return "music.note.list"
         case .mezcla: return "slider.vertical.3"
         case .reloj: return "pianokeys"
+        case .luces: return "lightbulb.led"
         }
     }
 }
@@ -103,6 +105,19 @@ final class ModeloApp {
     @ObservationIgnored private var mezcla = VigilanteMezcla()
     @ObservationIgnored private var carga = VigilanteCarga()
     @ObservationIgnored private var efectos = VigilanteEfectos()
+
+    // Luces (SoundSwitch).
+    var estadoSoundSwitch: ClienteOS2L.Estado = .apagado
+    var errorLuces: String?
+    /// La última escena disparada (para «siguiente escena»).
+    var escenaActual: Int?
+    var efectosLuces: Set<EfectoLuces> = []
+    @ObservationIgnored private var clienteOS2L: ClienteOS2L?
+    @ObservationIgnored private var puenteOS2L = PuenteOS2L()
+    @ObservationIgnored private var generacionOS2L = 0
+    @ObservationIgnored private let salidaLuces = SalidaMIDILuces()
+    @ObservationIgnored private var midiLucesAbierto = false
+    @ObservationIgnored private var automataLuces = AutomataLuces()
     @ObservationIgnored private var atajosDjay: [AtajoMenu: String] = [:]
     /// Avisos de tempo que esperan un momento, por si otro disco cambia a la vez (la sincronización
     /// de djay mueve los dos): entonces se dicen juntos en un solo aviso.
@@ -160,6 +175,7 @@ final class ModeloApp {
         let receptor = ReceptorOSC { [weak self] estado in self?.receptorCambio(estado) }
         self.receptor = receptor
         receptor.iniciar(puerto: UInt16(ajustes.puertoOSC))
+        aplicarLuces()
         permisoAccesibilidad = LectorInterfazDjay.tienePermiso()
         djayAbierto = LectorInterfazDjay.djayAbierto()
 
@@ -178,6 +194,7 @@ final class ModeloApp {
         atajos.quitarTodos()
         reloj.detener()
         entradaMIDI.detener()
+        detenerLuces()
         anunciador.habilitado = false
         anunciador.callar()
         lectorInterfaz?.detener()
@@ -226,6 +243,9 @@ final class ModeloApp {
         case .detenerEquipos: detenerEquiposYa()
         case .cuadrar: decirCuadre()
         case .decirMezcla: decirMezcla()
+        case .escenaSiguiente: dispararEscenaSiguiente()
+        case .estrobo: alternar(.estrobo)
+        case .apagon: alternar(.apagon)
         }
     }
 
@@ -456,6 +476,8 @@ final class ModeloApp {
             }
         }
 
+        revisarLuces()
+
         // Tempo de respaldo del reloj MIDI (si no hay otras apps en Link): el del disco que más se oye.
         reloj.fijarTempoRespaldo(discoDeReferencia().map(\.bpm))
 
@@ -464,6 +486,170 @@ final class ModeloApp {
             if discosVista != discos { discosVista = discos }
             let r = reloj.estado()
             if r != estadoReloj { estadoReloj = r }
+        }
+    }
+
+    // MARK: - Luces (SoundSwitch)
+
+    /// Enciende o apaga el puente con SoundSwitch y el puerto MIDI de luces según los ajustes.
+    func aplicarLuces() {
+        guard !Entorno.enPruebas else { return }
+        if ajustes.lucesOS2L {
+            if clienteOS2L == nil {
+                // El estado se vuelve a leer en el actor principal: un aviso atrasado de un
+                // cliente ya apagado no pisa el estado actual.
+                let c = ClienteOS2L { [weak self] _ in
+                    Task { @MainActor in self?.soundSwitchCambio() }
+                }
+                clienteOS2L = c
+                c.iniciar()
+            }
+        } else if let c = clienteOS2L {
+            c.detener()
+            clienteOS2L = nil
+            estadoSoundSwitch = .apagado
+        }
+        if ajustes.lucesMIDI {
+            if !midiLucesAbierto {
+                salidaLuces.iniciar()
+                midiLucesAbierto = salidaLuces.error == nil
+            }
+            errorLuces = salidaLuces.error
+        } else if midiLucesAbierto {
+            apagarEfectosLuces()
+            salidaLuces.detener()
+            midiLucesAbierto = false
+            errorLuces = nil
+        }
+        if !ajustes.lucesMIDI { escenaActual = nil }
+    }
+
+    private func detenerLuces() {
+        if midiLucesAbierto {
+            apagarEfectosLuces()
+            salidaLuces.detener()
+            midiLucesAbierto = false
+        }
+        clienteOS2L?.detener()
+        clienteOS2L = nil
+    }
+
+    private func soundSwitchCambio() {
+        let antes = estadoSoundSwitch
+        let estado = clienteOS2L?.estado ?? .apagado
+        guard estado != antes else { return }
+        estadoSoundSwitch = estado
+        guard clienteOS2L != nil else { return }
+        switch (antes, estado) {
+        case (.conectado, .conectado): break
+        case (_, .conectado):
+            anunciador.decir(Anuncio(texto: "Conectado con SoundSwitch", categoria: "luces-conexion", prioridad: .informativa))
+        case (.conectado, _):
+            anunciador.decir(Anuncio(texto: "Se cortó la conexión con SoundSwitch", categoria: "luces-conexion", prioridad: .informativa))
+        default: break
+        }
+    }
+
+    /// En cada vuelta: el estado de los discos y los tiempos a SoundSwitch, y la escena automática.
+    private func revisarLuces() {
+        if let c = clienteOS2L, case .conectado = c.estado {
+            let g = c.generacion
+            if g != generacionOS2L {
+                generacionOS2L = g
+                puenteOS2L.reiniciar()
+            }
+            if fuente == .osc {
+                c.enviar(puenteOS2L.valores(discos.map(PuenteOS2L.Disco.init)))
+                let ahora = Date()
+                let edad = min(0.25, max(0, ahora.timeIntervalSince(ultimoPaquete ?? ahora)))
+                let posiciones = discos.filter(\.tieneCancion).map { d in
+                    // Detenido no avanza: sin la corrección por la edad del paquete, para no
+                    // mandar una posición distinta en cada vuelta.
+                    PuenteOS2L.Posicion(numero: d.numero, sonando: d.sonando,
+                                        segundos: d.tiempo + (d.sonando ? edad : 0),
+                                        tiempos: d.sonando ? posicionEnTiempos(d) : posicionLeida(d),
+                                        bpm: d.bpm)
+                }
+                c.enviar(puenteOS2L.posiciones(posiciones, ahora: ahora,
+                                               adelanto: Double(ajustes.lucesAdelantoMs) / 1000))
+                let ref = discoDeReferencia()
+                if let t = puenteOS2L.tiempo(principal: ref?.numero, posicion: ref.map(posicionEnTiempos),
+                                             bpm: ref?.bpm ?? 0, adelanto: Double(ajustes.lucesAdelantoMs) / 1000) {
+                    c.enviar(t.linea, dentroDe: t.falta)
+                }
+            } else {
+                _ = puenteOS2L.tiempo(principal: nil, posicion: nil, bpm: 0)
+            }
+        }
+        if ajustes.lucesAutomatico, midiLucesAbierto, fuente == .osc {
+            let principal = secciones.principal
+            let seccion = discos.first(where: { $0.numero == principal })?.seccion ?? ""
+            if let escena = automataLuces.revisar(principal: principal, seccion: seccion, mapa: ajustes.lucesPorSeccion) {
+                disparar(escena: escena, anunciar: false)
+            }
+        } else {
+            automataLuces.reiniciar()
+        }
+    }
+
+    /// Tiempos recorridos por un disco desde el inicio de la canción, con decimales
+    /// (en un múltiplo de 4 empieza un compás), corregidos por la edad del último paquete OSC.
+    private func posicionEnTiempos(_ d: EstadoDisco) -> Double {
+        let leida = posicionLeida(d)
+        let edad = min(0.25, max(0, Date().timeIntervalSince(ultimoPaquete ?? Date())))
+        return leida + edad * d.bpm / 60
+    }
+
+    /// Tiempos recorridos según el último paquete OSC, sin corregir.
+    private func posicionLeida(_ d: EstadoDisco) -> Double {
+        d.compas.rounded(.down) * CalculoDisparo.tiemposPorCompas + min(3.9999, max(0, d.faseCompas))
+    }
+
+    /// Dispara una escena de SoundSwitch por MIDI.
+    func disparar(escena: Int, anunciar: Bool = true) {
+        guard let nota = EscenasLuces.nota(escena: escena) else { return }
+        guard midiLucesAbierto else {
+            if anunciar { decirConsulta("Las escenas por MIDI están desactivadas. Actívalas en la pantalla Luces.") }
+            return
+        }
+        salidaLuces.disparar(nota)
+        escenaActual = escena
+        if anunciar, ajustes.lucesAnunciar { decirLuces(ajustes.lucesEscenas[escena]) }
+    }
+
+    func dispararEscenaSiguiente() {
+        disparar(escena: ((escenaActual ?? -1) + 1) % EscenasLuces.cantidad)
+    }
+
+    /// Enciende o apaga un efecto de luces (estrobo, apagón, humo).
+    func alternar(_ efecto: EfectoLuces) {
+        guard midiLucesAbierto else {
+            decirConsulta("Las escenas por MIDI están desactivadas. Actívalas en la pantalla Luces.")
+            return
+        }
+        let encender = !efectosLuces.contains(efecto)
+        salidaLuces.nota(efecto.nota, encendida: encender)
+        if encender { efectosLuces.insert(efecto) } else { efectosLuces.remove(efecto) }
+        if ajustes.lucesAnunciar { decirLuces("\(efecto.titulo) \(encender ? "encendido" : "apagado")") }
+    }
+
+    private func apagarEfectosLuces() {
+        for efecto in efectosLuces { salidaLuces.nota(efecto.nota, encendida: false) }
+        efectosLuces = []
+    }
+
+    private func decirLuces(_ texto: String) {
+        anunciador.decir(Anuncio(texto: texto, categoria: "luces", prioridad: .consulta))
+    }
+
+    /// Cómo está la conexión con SoundSwitch, para la pantalla Luces.
+    var textoSoundSwitch: String {
+        switch estadoSoundSwitch {
+        case .apagado: return "Desactivado."
+        case .buscando: return "Buscando SoundSwitch en esta Mac y en la red local. Ábrelo y elige VirtualDJ como entrada en sus preferencias."
+        case .conectando(let nombre): return "Conectando con \(nombre)."
+        case .conectado(let nombre): return "Conectado con \(nombre)."
+        case .error(let texto): return texto
         }
     }
 

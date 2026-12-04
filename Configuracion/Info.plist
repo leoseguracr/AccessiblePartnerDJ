@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Se suma al Info.plist que genera Xcode. Servicios Bonjour que la app busca en la red local:
+	     SoundSwitch se anuncia como _os2l._tcp (protocolo OS2L). -->
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_os2l._tcp</string>
+	</array>
+</dict>
+</plist>

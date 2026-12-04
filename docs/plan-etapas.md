@@ -58,10 +58,16 @@ La app funciona en los dos modos de djay, que se eligen en la pantalla Mezcla. L
 
 ## Etapa 5: luces
 
-- Reenvío del OSC de djay al programa de luces (djay solo envía a un destino).
-- Escenas que siguen el tempo, el compás, la sección y la energía de la mezcla.
-- Control DMX directo o por un programa de luces, según el equipo de Leo (por confirmar).
-- Todo manejable con VoiceOver, con escenas por nombre y avisos.
+Equipo de Leo: SoundSwitch Control One (USB, 2 universos DMX). Investigación y plan en luces-soundswitch.md.
+
+- Hecho (con SoundSwitch simulado):
+  - La app habla con SoundSwitch como VirtualDJ por OS2L: cada tiempo del disco que más se oye con su tempo, y qué discos suenan, su nivel en la mezcla y sus loops.
+  - Puerto MIDI virtual «Accessible Partner DJ, luces»: 8 escenas con nombre, estrobo, apagón y humo, con atajos globales y aviso por voz.
+  - Escenas automáticas según la sección de djay.
+  - Pantalla Luces (Comando + 7).
+- Regresión con VoiceOver aprobada e instalada (3 de diciembre de 2026).
+- Falta: probar con SoundSwitch real y el Control One, y comprobar SoundSwitch con VoiceOver.
+- Más adelante: la ruta de las canciones para los guiones de SoundSwitch, y DMX directo o interfaces DMX estándar para otros equipos.
 
 ## Etapa 6: extras
 

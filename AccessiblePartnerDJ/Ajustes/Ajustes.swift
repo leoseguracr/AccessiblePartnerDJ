@@ -123,6 +123,24 @@ final class Ajustes {
     /// La voz de los discos 1 y 3 por la izquierda, la de los discos 2 y 4 por la derecha.
     var avisosPorLado: Bool { didSet { d.set(avisosPorLado, forKey: K.avisosPorLado) } }
 
+    // MARK: Luces (SoundSwitch)
+    /// Enviar el ritmo y la mezcla a SoundSwitch por OS2L.
+    var lucesOS2L: Bool { didSet { d.set(lucesOS2L, forKey: K.lucesOS2L) } }
+    /// Milisegundos que cada tiempo sale antes hacia SoundSwitch, para compensar la demora de las luces.
+    var lucesAdelantoMs: Int { didSet { d.set(lucesAdelantoMs, forKey: K.lucesAdelantoMs) } }
+    /// Abrir el puerto MIDI virtual para disparar escenas en SoundSwitch.
+    var lucesMIDI: Bool { didSet { d.set(lucesMIDI, forKey: K.lucesMIDI) } }
+    /// Nombre de cada escena (siempre `EscenasLuces.cantidad`).
+    var lucesEscenas: [String] { didSet { d.set(lucesEscenas, forKey: K.lucesEscenas) } }
+    /// Decir el nombre de la escena o el efecto al dispararlo.
+    var lucesAnunciar: Bool { didSet { d.set(lucesAnunciar, forKey: K.lucesAnunciar) } }
+    /// Disparar una escena cuando cambia la sección del disco que más se oye.
+    var lucesAutomatico: Bool { didSet { d.set(lucesAutomatico, forKey: K.lucesAutomatico) } }
+    /// Escena de cada sección (sin entrada = ninguna).
+    var lucesPorSeccion: [SeccionLuces: Int] {
+        didSet { d.set(Dictionary(uniqueKeysWithValues: lucesPorSeccion.map { ($0.key.rawValue, $0.value) }), forKey: K.lucesPorSeccion) }
+    }
+
     // MARK: Atajos globales
     var atajosActivos: Bool { didSet { d.set(atajosActivos, forKey: K.atajosActivos) } }
     var atajosModificadores: ModificadoresAtajo { didSet { d.set(atajosModificadores.rawValue, forKey: K.atajosModificadores) } }
@@ -182,6 +200,13 @@ final class Ajustes {
         static let anunciarEfectos = "anunciarEfectos"
         static let anunciarNeural = "anunciarNeural"
         static let avisosPorLado = "avisosPorLado"
+        static let lucesOS2L = "lucesOS2L"
+        static let lucesAdelantoMs = "lucesAdelantoMs"
+        static let lucesMIDI = "lucesMIDI"
+        static let lucesEscenas = "lucesEscenas"
+        static let lucesAnunciar = "lucesAnunciar"
+        static let lucesAutomatico = "lucesAutomatico"
+        static let lucesPorSeccion = "lucesPorSeccion"
         static let atajosActivos = "atajosActivos"
         static let atajosModificadores = "atajosModificadores"
         static let atajosTeclas = "atajosTeclas"
@@ -191,6 +216,8 @@ final class Ajustes {
     static let opcionesRelevo = [30, 45, 60, 90, 120]
     /// De −100 a 100 milisegundos, de 5 en 5.
     static let opcionesAdelanto = Array(stride(from: -100, through: 100, by: 5))
+    /// De 0 a 200 milisegundos, de 10 en 10.
+    static let opcionesAdelantoLuces = Array(stride(from: 0, through: 200, by: 10))
 
     init(defaults: UserDefaults = .standard, importarFinishSong: Bool = true) {
         d = defaults
@@ -239,6 +266,7 @@ final class Ajustes {
             K.anunciarEfectos: true,
             K.anunciarNeural: true,
             K.avisosPorLado: false,
+            K.lucesAnunciar: true,
             K.atajosActivos: true,
             K.atajosModificadores: ModificadoresAtajo.opcionMayusculasComando.rawValue
         ])
@@ -304,6 +332,18 @@ final class Ajustes {
         anunciarEfectos = d.bool(forKey: K.anunciarEfectos)
         anunciarNeural = d.bool(forKey: K.anunciarNeural)
         avisosPorLado = d.bool(forKey: K.avisosPorLado)
+        lucesOS2L = d.bool(forKey: K.lucesOS2L)
+        let adelantoLuces = d.integer(forKey: K.lucesAdelantoMs)
+        lucesAdelantoMs = Ajustes.opcionesAdelantoLuces.contains(adelantoLuces) ? adelantoLuces : 0
+        lucesMIDI = d.bool(forKey: K.lucesMIDI)
+        lucesEscenas = Self.leerEscenas(d.stringArray(forKey: K.lucesEscenas))
+        lucesAnunciar = d.bool(forKey: K.lucesAnunciar)
+        lucesAutomatico = d.bool(forKey: K.lucesAutomatico)
+        var porSeccion: [SeccionLuces: Int] = [:]
+        for (clave, valor) in (d.dictionary(forKey: K.lucesPorSeccion) as? [String: Int]) ?? [:] {
+            if let seccion = SeccionLuces(rawValue: clave), (0..<EscenasLuces.cantidad).contains(valor) { porSeccion[seccion] = valor }
+        }
+        lucesPorSeccion = porSeccion
         atajosActivos = d.bool(forKey: K.atajosActivos)
         atajosModificadores = ModificadoresAtajo(rawValue: d.string(forKey: K.atajosModificadores) ?? "") ?? .opcionMayusculasComando
         let guardadas = (d.dictionary(forKey: K.atajosTeclas) as? [String: String]) ?? [:]
@@ -364,6 +404,15 @@ final class Ajustes {
 }
 
 extension Ajustes {
+    /// Los nombres de las escenas guardados, completados hasta `EscenasLuces.cantidad`.
+    /// Un nombre vacío vuelve a «Escena N».
+    nonisolated static func leerEscenas(_ guardadas: [String]?) -> [String] {
+        (0..<EscenasLuces.cantidad).map { i in
+            let t = (guardadas ?? []).indices.contains(i) ? (guardadas ?? [])[i].trimmingCharacters(in: .whitespacesAndNewlines) : ""
+            return t.isEmpty ? EscenasLuces.nombrePorOmision(i) : String(t.prefix(40))
+        }
+    }
+
     /// Lee los lados del crossfader guardados («1»: «a»...); descarta lo que no se entienda.
     static func leerLados(_ guardado: [String: Any]?) -> [Int: LadoCrossfader] {
         var lados: [Int: LadoCrossfader] = [:]

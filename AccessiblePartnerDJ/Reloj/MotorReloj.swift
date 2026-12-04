@@ -321,14 +321,23 @@ final class MotorReloj: @unchecked Sendable {
         for i in 0..<MIDIGetNumberOfDestinations() {
             let destino = MIDIGetDestination(i)
             guard destino != 0, Self.esHardware(destino) else { continue }
+            let nombre = Self.nombre(destino)
+            // El MIDI del SoundSwitch Control One es para el programa SoundSwitch, no para el reloj.
+            guard !Self.esControladorDeLuces(nombre) else { continue }
             refs.append(destino)
-            nombres.append(Self.nombre(destino))
+            nombres.append(nombre)
         }
         let listos = refs, nombresListos = nombres
         candado.withLock {
             $0.destinos = listos
             $0.nombres = nombresListos
         }
+    }
+
+    /// Controladores de luces que no deben recibir el reloj (por su nombre en macOS).
+    nonisolated static func esControladorDeLuces(_ nombre: String) -> Bool {
+        let n = nombre.lowercased()
+        return n.contains("soundswitch") || n.contains("control one")
     }
 
     private static func esHardware(_ destino: MIDIEndpointRef) -> Bool {

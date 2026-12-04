@@ -296,7 +296,8 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "Accessible Partner DJ";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "© 2026 Leo Segura";
-				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Accessible Partner DJ usa la red local para seguir el tempo de djay Pro y de otras apps por Ableton Link.";
+				INFOPLIST_FILE = Configuracion/Info.plist;
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Accessible Partner DJ usa la red local para seguir el tempo de djay Pro y de otras apps por Ableton Link, y para enviar el ritmo de la mezcla a SoundSwitch.";
 				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
 				MARKETING_VERSION = 0.1;
@@ -321,7 +322,8 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "Accessible Partner DJ";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "© 2026 Leo Segura";
-				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Accessible Partner DJ usa la red local para seguir el tempo de djay Pro y de otras apps por Ableton Link.";
+				INFOPLIST_FILE = Configuracion/Info.plist;
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Accessible Partner DJ usa la red local para seguir el tempo de djay Pro y de otras apps por Ableton Link, y para enviar el ritmo de la mezcla a SoundSwitch.";
 				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
 				MARKETING_VERSION = 0.1;
