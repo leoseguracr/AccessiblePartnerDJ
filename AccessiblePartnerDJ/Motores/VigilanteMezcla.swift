@@ -265,7 +265,8 @@ struct VigilanteEfectos {
     }
 
     static func textoLoop(_ tiempos: Double?) -> String {
-        guard let t = tiempos, t > 0 else { return "loop activado" }
+        // Valores absurdos (un loop de 1e-300 o de 1e300 tiempos) no deben cerrar la app al pasarlos a entero.
+        guard let t = tiempos, t.isFinite, t >= 1.0 / 64, t <= 10_000 else { return "loop activado" }
         if t < 1 {
             switch Int((1 / t).rounded()) {
             case 2: return "loop de medio tiempo"

@@ -4,7 +4,7 @@ import ServiceManagement
 
 /// Secciones de la ventana principal.
 enum Seccion: String, CaseIterable, Identifiable, Hashable {
-    case enVivo, finPista, tempo, secciones, mezcla, reloj, luces
+    case enVivo, finPista, tempo, secciones, mezcla, reloj, luces, set
     var id: String { rawValue }
 
     var titulo: String {
@@ -16,6 +16,7 @@ enum Seccion: String, CaseIterable, Identifiable, Hashable {
         case .mezcla: return "Mezcla"
         case .reloj: return "Reloj MIDI"
         case .luces: return "Luces"
+        case .set: return "Set"
         }
     }
 
@@ -28,6 +29,7 @@ enum Seccion: String, CaseIterable, Identifiable, Hashable {
         case .mezcla: return "slider.vertical.3"
         case .reloj: return "pianokeys"
         case .luces: return "lightbulb.led"
+        case .set: return "list.bullet.rectangle"
         }
     }
 }
@@ -105,6 +107,17 @@ final class ModeloApp {
     @ObservationIgnored private var mezcla = VigilanteMezcla()
     @ObservationIgnored private var carga = VigilanteCarga()
     @ObservationIgnored private var efectos = VigilanteEfectos()
+
+    // Lista del set.
+    /// El set en curso o, si no hay, el último terminado (para la pantalla Set).
+    private(set) var setMostrado: SetDJ?
+    /// El set que se muestra sigue en curso.
+    private(set) var setEnCurso = false
+    private(set) var errorSet: String?
+    @ObservationIgnored private var registroSet = RegistroSet()
+    @ObservationIgnored let guardadoSets = GuardadoSets()
+    /// Nombres de archivo ya usados en esta sesión (dos sets en el mismo minuto no se pisan).
+    @ObservationIgnored private var archivosSet: Set<String> = []
 
     // Luces (SoundSwitch).
     var estadoSoundSwitch: ClienteOS2L.Estado = .apagado
@@ -191,6 +204,8 @@ final class ModeloApp {
     func detener() {
         ciclo?.cancel()
         ciclo = nil
+        // El set en curso se cierra y se escribe antes de salir.
+        if let s = registroSet.terminar(en: Date()) { guardadoSets.guardarYa(s) }
         atajos.quitarTodos()
         reloj.detener()
         entradaMIDI.detener()
@@ -246,6 +261,7 @@ final class ModeloApp {
         case .escenaSiguiente: dispararEscenaSiguiente()
         case .estrobo: alternar(.estrobo)
         case .apagon: alternar(.apagon)
+        case .terminarSet: terminarSet()
         }
     }
 
@@ -476,6 +492,7 @@ final class ModeloApp {
             }
         }
 
+        revisarSet(ahora: ahora)
         revisarLuces()
 
         // Tempo de respaldo del reloj MIDI (si no hay otras apps en Link): el del disco que más se oye.
@@ -487,6 +504,110 @@ final class ModeloApp {
             let r = reloj.estado()
             if r != estadoReloj { estadoReloj = r }
         }
+    }
+
+    // MARK: - Lista del set
+
+    /// Anota las canciones que más se oyen. Sin OSC no hay disco principal: entonces solo corre el
+    /// reloj del silencio, para que el set termine solo si djay se cierra.
+    private func revisarSet(ahora: Date) {
+        guard ajustes.registroSetActivo else {
+            if registroSet.actual != nil { terminarSet(avisar: false) }
+            return
+        }
+        let principal = fuente == .osc ? secciones.principal : nil
+        let eventos = registroSet.revisar(discos, principal: principal, ahora: ahora)
+        guard !eventos.isEmpty else { return }
+        for evento in eventos {
+            switch evento {
+            case .empezo(let s):
+                let nombre = guardadoSets.nombreLibre(TextoSet.nombreArchivo(s), ocupados: archivosSet)
+                archivosSet.insert(nombre)
+                registroSet.fijarArchivo(nombre)
+                anunciador.decir(Anuncio(texto: "Registro del set iniciado.", categoria: "set",
+                                         prioridad: .informativa, vence: ahora.addingTimeInterval(15)))
+            case .cancion, .completo:
+                break
+            case .termino(let s):
+                guardarSet(s)
+                anunciarFinSet(s)
+            }
+        }
+        if let s = registroSet.actual { guardarSet(s) }
+        actualizarSetMostrado()
+    }
+
+    /// Termina el set en curso: con el botón de la pantalla Set o con el atajo global.
+    func terminarSet() { terminarSet(avisar: true) }
+
+    private func terminarSet(avisar: Bool) {
+        guard let s = registroSet.terminar(en: Date()) else {
+            if avisar { decirConsulta("No hay un set en curso.") }
+            return
+        }
+        guardarSet(s)
+        actualizarSetMostrado()
+        if avisar { anunciarFinSet(s) }
+    }
+
+    /// Cambia el desfase del video del set que se muestra y vuelve a escribir su archivo.
+    func cambiarDesfaseSet(_ segundos: Int) {
+        guard let s = registroSet.fijarDesfase(segundos) else { return }
+        guardarSet(s)
+        actualizarSetMostrado()
+    }
+
+    /// Copia los capítulos para pegarlos en la descripción del video de YouTube.
+    func copiarParaYouTube() {
+        guard let s = setMostrado, !s.canciones.isEmpty else {
+            decirConsulta("Todavía no hay canciones en el set.")
+            return
+        }
+        let tablero = NSPasteboard.general
+        tablero.clearContents()
+        tablero.setString(TextoSet.textoYouTube(s), forType: .string)
+        var texto = "Capítulos copiados: \(TextoSet.cantidad(s.canciones.count))."
+        if s.canciones.count < TextoSet.minimoCapitulos {
+            texto += " YouTube necesita al menos \(TextoSet.minimoCapitulos) para mostrarlos."
+        }
+        decirConsulta(texto)
+    }
+
+    /// Abre en el Finder la carpeta Música, «Registros AP-DJ» (la crea si falta).
+    func abrirCarpetaSets() {
+        if let error = guardadoSets.crearCarpeta() {
+            errorSet = error
+            decirConsulta(error)
+            return
+        }
+        NSWorkspace.shared.open(guardadoSets.carpeta)
+    }
+
+    private func guardarSet(_ s: SetDJ) {
+        guardadoSets.guardar(s) { [weak self] error in
+            Task { @MainActor in self?.setGuardado(error: error) }
+        }
+    }
+
+    private func setGuardado(error: String?) {
+        if error != errorSet { errorSet = error }
+        if let error {
+            anunciador.decir(Anuncio(texto: error, categoria: "error-set", prioridad: .consulta))
+        }
+    }
+
+    private func anunciarFinSet(_ s: SetDJ) {
+        let n = s.canciones.count
+        let texto = "Set terminado: \(TextoSet.cantidad(n)) \(n == 1 ? "guardada" : "guardadas")."
+        anunciador.decir(Anuncio(texto: texto, categoria: "set", prioridad: .informativa,
+                                 vence: Date().addingTimeInterval(30)))
+    }
+
+    private func actualizarSetMostrado() {
+        let mostrado = registroSet.mostrado
+        if mostrado != setMostrado { setMostrado = mostrado }
+        let enCurso = registroSet.actual != nil
+        if enCurso != setEnCurso { setEnCurso = enCurso }
     }
 
     // MARK: - Luces (SoundSwitch)

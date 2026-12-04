@@ -321,6 +321,34 @@ Con autorización de Leo («Sí, hazla ahora») para mandar teclas y tomar el fo
 - No se repitió la regresión con VoiceOver por teclado: el cambio no toca la interfaz, y la anterior se aprobó hoy mismo.
 - Estado devuelto: envío a luces apagado, djay en pausa, la app abierta en segundo plano.
 
+## Etapa 6: lista del set (3 de diciembre de 2026, noche)
+
+- Cambio: la app anota la canción que más se oye (el disco principal) cuando lleva 30 segundos seguidos, con la hora en que empezó a oírse. Un archivo de texto por set en Música, «Registros AP-DJ», con capítulos para YouTube («00:00 Artista - Título», el primero siempre en 00:00, al menos 10 segundos entre capítulos), desfase del video y el detalle con hora, disco, BPM y Camelot. Pantalla Set (Comando + 8) y atajo global «Terminar el set».
+- Escritura en una cola aparte, atómica y en orden; al salir se escribe de forma síncrona antes de cerrar. Los nombres de archivo no se pisan (« (2)») y no se aceptan nombres con barra.
+- Auditoría:
+  - la misma canción ya no se anota dos veces cuando el disco principal va y viene en una mezcla larga, ni cuando la misma canción está en los dos discos;
+  - si djay manda el nombre después de anotar la canción, se completa la misma en vez de duplicarla;
+  - se corrigieron dos cierres posibles que ya existían: un número OSC enviado como texto «inf» o «nan» (por ejemplo la duración) hacía caer la app al calcular la identidad de la canción, y un largo de loop absurdo (1e-300 o 1e300) al pasarlo a entero. Ahora se descartan.
+- 142 pruebas correctas, sin advertencias (17 nuevas del set). Las mismas 142 con Thread Sanitizer y con Address + Undefined Behavior Sanitizer: sin informes. Sin informes de cierre en DiagnosticReports.
+- Versión Release firmada e instalada. Prueba real sin teclas ni foco, con djay simulado por OSC (`herramientas/simular-set.py`) en un puerto de prueba (`-puertoOSC 10077`, sin cambiar el ajuste guardado):
+  - tres canciones anotadas en 00:00, 00:51 y 01:42; la que sonaba bajito en los audífonos no se coló;
+  - desfase de 5 segundos por accesibilidad: el archivo se reescribió (00:56 y 01:47);
+  - «Copiar para YouTube» dejó los tres capítulos en el portapapeles (con acentos);
+  - «Terminar el set» cerró el archivo con la hora de fin;
+  - otro set y salir de la app: se cerró bien y el archivo quedó completo;
+  - un set que termina solo: la música paró a las 20:43:31 y a los 5 minutos la pantalla decía «Último set … de 20:42 a 20:43» y el archivo quedó cerrado con esa hora de fin.
+- Regresión con VoiceOver por teclado, con autorización de Leo («Sí, hazla ahora»), en la app instalada, con djay simulado en el puerto de prueba:
+  - Comando + 1 a 8 dicen el nombre de cada pantalla, incluida «Set».
+  - Barra lateral: cada fila se anuncia con las flechas, y con siete flechas seguidas queda anunciada la última.
+  - Pantalla Set con el tabulador: «Terminar el set», «Copiar para YouTube» y «Abrir la carpeta de registros» con su ayuda (la de Terminar dice el atajo global); el campo y el secuenciador del desfase; el interruptor «Anotar las canciones del set activada»; la lista «Canciones del set, fila 1 de 3» con la canción entera.
+  - Desfase con flechas: «1 segundo», «2 segundos», «1 segundo», «sin desfase».
+  - Lista con flechas: cada canción completa (número, capítulo, hora, disco, BPM y Camelot), también con tres flechas rápidas.
+  - Flujo encadenado: Espacio en «Abrir la carpeta de registros» abrió el Finder en «Registros AP-DJ» con el archivo del set; vuelta a la app; Espacio en «Copiar para YouTube» dejó los tres capítulos con acentos; Espacio en «Terminar el set» cerró el archivo («de 21:57 a 22:00»); el tabulador siguió a «Copiar para YouTube»; Escape no rompió nada; Ajustes con Comando + coma mostró el atajo «Opción + Mayúsculas + Comando + G. Funciona» y se cerró con Comando + W; Comando + Q cerró la app en 0,3 s.
+  - Observado: después de recorrer la lista con flechas, el primer Mayúsculas + tabulador se quedó dentro de la lista (VoiceOver dijo «celda») y hizo falta un segundo para salir. Sin haber usado las flechas, salió con uno solo. Es el comportamiento de las listas de macOS; no se perdió el foco.
+  - Sin informes de cierre en DiagnosticReports (ni de la app, ni de VoiceOver, ni del Finder).
+  - Estado devuelto: la app abierta en segundo plano en su puerto de siempre (10000), luces apagadas, portapapeles vacío como estaba, la ventana del Finder cerrada y los archivos de prueba en la papelera.
+- Pendiente: un set con djay real.
+
 ## Pendiente de comprobar
 
 - Que los títulos con acentos de djay real se lean bien (las dos canciones cargadas no tenían acentos).

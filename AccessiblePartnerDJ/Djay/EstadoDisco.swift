@@ -85,7 +85,7 @@ struct EstadoDisco: Sendable, Equatable {
 
     /// Identifica la canción cargada, para saber cuándo cambia.
     var identidadCancion: String {
-        "\(cargada)|\(titulo)|\(artista)|\(Int(duracion.rounded()))"
+        "\(cargada)|\(titulo)|\(artista)|\(duracion.isFinite ? Int(duracion.rounded()) : 0)"
     }
 
     var tieneCancion: Bool { cargada || duracion > 0 || restanteDirecto != nil }

@@ -15,7 +15,7 @@ enum ValorOSC: Sendable, Equatable {
         case .entero(let v): return Double(v)
         case .decimal(let v): return v.isFinite ? v : nil
         case .booleano(let v): return v ? 1 : 0
-        case .texto(let s): return Double(s)
+        case .texto(let s): return Double(s).flatMap { $0.isFinite ? $0 : nil }
         case .datos, .nulo: return nil
         }
     }

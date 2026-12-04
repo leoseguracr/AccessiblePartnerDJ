@@ -72,7 +72,12 @@ Equipo de Leo: SoundSwitch Control One (USB, 2 universos DMX). Investigación y 
 
 ## Etapa 6: extras
 
-- Vibración en el Apple Watch o el iPhone en cada frase o primer tiempo.
-- Lista del set con horas, para descripciones de YouTube y reels.
+- Vibración en el Apple Watch o el iPhone en cada frase o primer tiempo. Pospuesta por decisión de Leo (3 de diciembre de 2026): necesita apps propias para iPhone y Apple Watch; si se retoma, empezar por el reloj con avisos de frase y de sección, o probar antes la vibración del mando de PS5.
+- Lista del set con horas, para descripciones de YouTube y reels. Decidido con Leo (3 de diciembre de 2026):
+  - una canción entra cuando es la que más se oye durante al menos 30 segundos;
+  - el set empieza con la primera canción que se oye y termina tras unos minutos sin sonar, o con un botón o un atajo;
+  - un archivo de texto por set en la carpeta Música de su Inicio, subcarpeta «Registros AP-DJ», con líneas «00:00 Artista - Título» para los capítulos de YouTube y un desfase ajustable;
+  - pantalla «Set» con la lista, «Copiar para YouTube» y abrir la carpeta.
+  - Hecha el 3 de diciembre de 2026 (sin commit): pantalla Set (Comando + 8), atajo global «Terminar el set» (Opción + Mayúsculas + Comando + G por omisión), interruptor «Anotar las canciones del set» (activado por omisión). El set termina solo tras 5 minutos sin música y se cierra y se escribe al salir de la app. El archivo se vuelve a escribir con cada canción, así no se pierde si la Mac se apaga. En una mezcla que va y viene, la misma canción no se anota dos veces mientras siga cargada en su disco. Lógica en `Motores/RegistroSet.swift`, archivo en `Motores/GuardadoSets.swift`, simulador en `herramientas/simular-set.py`.
 - Inglés además de español.
 - Distribución firmada con Developer ID y notarizada.

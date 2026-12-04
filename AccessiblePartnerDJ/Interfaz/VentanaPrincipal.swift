@@ -36,6 +36,7 @@ struct VentanaPrincipal: View {
             case .mezcla: VistaMezcla()
             case .reloj: VistaReloj()
             case .luces: VistaLuces()
+            case .set: VistaSet()
             }
         }
         .navigationTitle(modelo.seccion.titulo)

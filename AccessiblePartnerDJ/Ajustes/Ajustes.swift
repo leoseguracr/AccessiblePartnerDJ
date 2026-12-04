@@ -123,6 +123,10 @@ final class Ajustes {
     /// La voz de los discos 1 y 3 por la izquierda, la de los discos 2 y 4 por la derecha.
     var avisosPorLado: Bool { didSet { d.set(avisosPorLado, forKey: K.avisosPorLado) } }
 
+    // MARK: Lista del set
+    /// Anotar las canciones del set en un archivo de Música, «Registros AP-DJ».
+    var registroSetActivo: Bool { didSet { d.set(registroSetActivo, forKey: K.registroSetActivo) } }
+
     // MARK: Luces (SoundSwitch)
     /// Enviar el ritmo y la mezcla a SoundSwitch por OS2L.
     var lucesOS2L: Bool { didSet { d.set(lucesOS2L, forKey: K.lucesOS2L) } }
@@ -200,6 +204,7 @@ final class Ajustes {
         static let anunciarEfectos = "anunciarEfectos"
         static let anunciarNeural = "anunciarNeural"
         static let avisosPorLado = "avisosPorLado"
+        static let registroSetActivo = "registroSetActivo"
         static let lucesOS2L = "lucesOS2L"
         static let lucesAdelantoMs = "lucesAdelantoMs"
         static let lucesMIDI = "lucesMIDI"
@@ -268,6 +273,7 @@ final class Ajustes {
             K.avisosPorLado: false,
             K.lucesAnunciar: true,
             K.atajosActivos: true,
+            K.registroSetActivo: true,
             K.atajosModificadores: ModificadoresAtajo.opcionMayusculasComando.rawValue
         ])
         if importarFinishSong { Self.importarDeFinishSong(en: defaults) }
@@ -332,6 +338,7 @@ final class Ajustes {
         anunciarEfectos = d.bool(forKey: K.anunciarEfectos)
         anunciarNeural = d.bool(forKey: K.anunciarNeural)
         avisosPorLado = d.bool(forKey: K.avisosPorLado)
+        registroSetActivo = d.bool(forKey: K.registroSetActivo)
         lucesOS2L = d.bool(forKey: K.lucesOS2L)
         let adelantoLuces = d.integer(forKey: K.lucesAdelantoMs)
         lucesAdelantoMs = Ajustes.opcionesAdelantoLuces.contains(adelantoLuces) ? adelantoLuces : 0
