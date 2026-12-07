@@ -1,4 +1,4 @@
-# Licencia
+# Aviso de licencia
 
 Accessible Partner DJ
 Copyright (C) 2026 Leo Segura
@@ -14,7 +14,7 @@ IDONEIDAD PARA UN PROPÓSITO PARTICULAR. Consulte la Licencia Pública General
 de GNU para más detalles.
 
 El texto completo de la licencia, en inglés (versión oficial), está en el
-archivo COPYING.md.
+archivo LICENSE.
 
 ## Componentes de terceros
 
@@ -28,7 +28,7 @@ Accessible Partner DJ es un proyecto independiente, sin afiliación con ellos.
 
 ---
 
-# License
+# License notice
 
 Accessible Partner DJ
 Copyright (C) 2026 Leo Segura
@@ -36,7 +36,7 @@ Copyright (C) 2026 Leo Segura
 This program is free software: you can redistribute it and/or modify it under
 the terms of the GNU General Public License as published by the Free Software
 Foundation, either version 2 of the License, or (at your option) any later
-version. See COPYING.md for the full text.
+version. See LICENSE for the full text.
 
 Third-party components: Ableton Link (GPL v2 or later) and standalone Asio
 (Boost Software License 1.0), in Externos/link.

@@ -18,7 +18,7 @@ App para macOS que acompaña al DJ: escucha el OSC de djay Pro 6 y lo convierte 
 - Avanzar de forma proactiva. Pedir confirmación solo de nombres, datos de contacto y decisiones de diseño.
 - Las etapas se cierran en orden; no mezclar ni adelantar etapas.
 - Si falla una compilación, leer el error y corregirlo sin pedirle nada a Leo.
-- Repositorio privado en GitHub: leoseguracr/AccessiblePartnerDJ. Commit o push solo cuando Leo lo pida. La CI compila sin firmar en cada push.
+- Repositorio público en GitHub (licencia GPL v2 o posterior): leoseguracr/AccessiblePartnerDJ. Commit o push solo cuando Leo lo pida. La CI compila sin firmar en cada push.
 - Pruebas que manden teclas o tomen el foco, solo con la Mac libre o con autorización explícita de Leo. Abrir la app con `open -g` para no quitarle el foco.
 - Las compilaciones se firman con el equipo de Leo y el identificador fijo `com.leocomunicaciones.AccessiblePartnerDJ`, para que el permiso de Accesibilidad se acepte una sola vez. No usar `tccutil reset`.
 
