@@ -977,6 +977,22 @@
         }
       }
     },
+    "Abre el código fuente de la app en GitHub.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens the app's source code on GitHub."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre el código fuente de la app en GitHub."
+          }
+        }
+      }
+    },
     "Abre el sitio web de DJ Leo.": {
       "localizations": {
         "en": {
@@ -989,6 +1005,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abre el sitio web de DJ Leo."
+          }
+        }
+      }
+    },
+    "Abre el texto de la licencia en el sitio de GNU, en inglés.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens the license text on the GNU website."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre el texto de la licencia en el sitio de GNU, en inglés."
           }
         }
       }
@@ -1069,6 +1101,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Accessible Partner DJ"
+          }
+        }
+      }
+    },
+    "Accessible Partner DJ es software libre, con licencia GPL versión 2 o posterior. Puedes usarla, compartirla, estudiar su código y modificarla. Se ofrece sin ninguna garantía.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accessible Partner DJ is free software, licensed under the GPL version 2 or later. You can use it, share it, study its code and modify it. It comes with no warranty."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accessible Partner DJ es software libre, con licencia GPL versión 2 o posterior. Puedes usarla, compartirla, estudiar su código y modificarla. Se ofrece sin ninguna garantía."
           }
         }
       }
@@ -2845,6 +2893,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cuánto espera la app después de que dejas de mover el pitch para decir el tempo."
+          }
+        }
+      }
+    },
+    "Código fuente en GitHub": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source code on GitHub"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Código fuente en GitHub"
           }
         }
       }
@@ -5217,6 +5281,22 @@
         }
       }
     },
+    "Licencia": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "License"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Licencia"
+          }
+        }
+      }
+    },
     "Listo: %@ aprendido.": {
       "localizations": {
         "en": {
@@ -7229,6 +7309,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Terminar el set"
+          }
+        }
+      }
+    },
+    "Texto de la licencia GPL versión 2": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text of the GPL version 2 license"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Texto de la licencia GPL versión 2"
           }
         }
       }

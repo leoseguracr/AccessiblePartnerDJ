@@ -389,3 +389,12 @@ Con autorización de Leo («Sí, hazla ahora») para mandar teclas y tomar el fo
   - Sin informes de cierre en DiagnosticReports (ni de la app, ni de VoiceOver, ni de SoundSwitch o djay).
   - Observado durante la prueba, no es un fallo: en los botones emergentes, la flecha abajo abre su menú (comportamiento de macOS); la prueba lo cerró sin elegir nada y los ajustes no cambiaron.
 - Estado devuelto: los ajustes de Leo restaurados desde el respaldo, la app abierta en segundo plano en su puerto de siempre (10000), luces apagadas en la app, portapapeles devuelto y los sets de prueba en la papelera.
+
+## Versión 0.2: licencia en Acerca de y manual (7 de diciembre de 2026, de madrugada)
+
+- Cambio: la ventana Acerca de tiene un encabezado «Licencia» con el texto de la GPL versión 2 o posterior, un enlace «Código fuente en GitHub» (github.com/leoseguracr/AccessiblePartnerDJ) y otro al texto de la licencia en el sitio de GNU, con su ayuda para VoiceOver y traducción al inglés (herramientas/i18n/extra.tsv). La ventana pasó de 560 a 640 puntos de alto. Versión 0.2, compilación 2. LEEME y README del instalador con la sección de licencia.
+- Manual nuevo en docs/manual: manual.md (fuente, escrito a partir de los textos y ayudas de cada pantalla) y construir.py, que genera manual.html, el cuerpo para WordPress y un PDF etiquetado con idioma, título, autor y marcadores (salida/, fuera de git). axe: 0 violaciones; PDF de 18 páginas.
+- Pruebas: 151 correctas, sin advertencias; las mismas con Address + Undefined Behavior Sanitizer y con Thread Sanitizer, sin informes. PruebasIdioma pasa con los textos nuevos. Sin informes de cierre en DiagnosticReports.
+- Instalador: Accessible-Partner-DJ-0.2-sin-notarizar.dmg firmado con Developer ID (universal). La notarización no se pudo hacer: el llavero ya no tiene el perfil de notarytool «notario-leo» («No Keychain password item found»). Hay que volver a crearlo (lo hace Leo) y correr construir-pkg.sh.
+- Pendiente antes de entregar: regresión con VoiceOver de la ventana Acerca de (abrirla desde el menú, recorrer el encabezado y los dos enlaces) junto con el recorrido de siempre. No se hizo de noche para no hacer hablar a VoiceOver mientras Leo dormía.
+- Sin commit, a la espera de Leo.

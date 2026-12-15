@@ -39,6 +39,19 @@ struct VistaAcerca: View {
                         .ayuda(String(localized: "Abre el sitio web de DJ Leo."))
                 }
                 Divider()
+                Text("Licencia").font(.headline).encabezado()
+                Text("Accessible Partner DJ es software libre, con licencia GPL versión 2 o posterior. Puedes usarla, compartirla, estudiar su código y modificarla. Se ofrece sin ninguna garantía.")
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let codigo = URL(string: "https://github.com/leoseguracr/AccessiblePartnerDJ") {
+                    Link("Código fuente en GitHub", destination: codigo)
+                        .ayuda(String(localized: "Abre el código fuente de la app en GitHub."))
+                }
+                if let licencia = URL(string: "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html") {
+                    Link("Texto de la licencia GPL versión 2", destination: licencia)
+                        .ayuda(String(localized: "Abre el texto de la licencia en el sitio de GNU, en inglés."))
+                }
+                Divider()
                 Text("djay Pro es una marca registrada de Algoriddim. Accessible Partner DJ es una app independiente, sin afiliación con Algoriddim.")
                     .font(.caption)
                     .multilineTextAlignment(.center)
@@ -51,6 +64,6 @@ struct VistaAcerca: View {
             }
             .padding(24)
         }
-        .frame(width: 460, height: 560)
+        .frame(width: 460, height: 640)
     }
 }

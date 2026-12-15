@@ -289,7 +289,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_LANGUAGE = en;
 				DEVELOPMENT_TEAM = 63GGJ65TL4;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -301,7 +301,7 @@
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Accessible Partner DJ usa la red local para seguir el tempo de djay Pro y de otras apps por Ableton Link, y para enviar el ritmo de la mezcla a SoundSwitch.";
 				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
-				MARKETING_VERSION = 0.1;
+				MARKETING_VERSION = 0.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.leocomunicaciones.AccessiblePartnerDJ;
 				SWIFT_OBJC_BRIDGING_HEADER = "AccessiblePartnerDJ/Link/Puente-Link.h";
 				PRODUCT_NAME = "Accessible Partner DJ";
@@ -316,7 +316,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_LANGUAGE = en;
 				DEVELOPMENT_TEAM = 63GGJ65TL4;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -328,7 +328,7 @@
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Accessible Partner DJ usa la red local para seguir el tempo de djay Pro y de otras apps por Ableton Link, y para enviar el ritmo de la mezcla a SoundSwitch.";
 				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
-				MARKETING_VERSION = 0.1;
+				MARKETING_VERSION = 0.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.leocomunicaciones.AccessiblePartnerDJ;
 				SWIFT_OBJC_BRIDGING_HEADER = "AccessiblePartnerDJ/Link/Puente-Link.h";
 				PRODUCT_NAME = "Accessible Partner DJ";
@@ -341,10 +341,10 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = 63GGJ65TL4;
 				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 0.1;
+				MARKETING_VERSION = 0.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.leocomunicaciones.AccessiblePartnerDJPruebas;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
@@ -358,10 +358,10 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = 63GGJ65TL4;
 				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 0.1;
+				MARKETING_VERSION = 0.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.leocomunicaciones.AccessiblePartnerDJPruebas;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
